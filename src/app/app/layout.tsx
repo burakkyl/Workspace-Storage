@@ -151,21 +151,31 @@ function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4">
+          <p className="px-3.5 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+            Menü
+          </p>
           {items.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition',
+                'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition',
                 isActive(item.href)
-                  ? 'bg-indigo-50 text-indigo-700'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                  ? 'bg-indigo-600 font-bold text-white shadow-sm shadow-indigo-600/30'
+                  : 'font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900',
               )}
             >
               <item.icon size={18} />
               {item.label}
               {item.href === '/app' && onlineHere.length > 0 ? (
-                <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <span
+                  className={cn(
+                    'ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold',
+                    isActive(item.href)
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-100 text-emerald-700',
+                  )}
+                >
                   {onlineHere.length}
                 </span>
               ) : null}
@@ -232,25 +242,38 @@ function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* mobile bottom nav */}
+      {/* mobile bottom nav — mobilde kendi hiyerarşisi: en sık 4 sekme */}
       <nav
         className={cn(
           'fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden',
           'pb-[env(safe-area-inset-bottom)]',
         )}
       >
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))` }}>
-          {items.map((item) => (
+        <div
+          className="grid"
+          style={{
+            gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0,1fr))`,
+          }}
+        >
+          {items.slice(0, 4).map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
                 'flex flex-col items-center gap-0.5 px-1 py-2.5 text-[10px] font-bold transition',
-                isActive(item.href) ? 'text-indigo-600' : 'text-slate-400',
+                isActive(item.href)
+                  ? 'text-indigo-600'
+                  : 'text-slate-400 hover:text-slate-600',
               )}
             >
-              <item.icon size={20} />
+              <item.icon size={20} strokeWidth={isActive(item.href) ? 2.5 : 2} />
               {item.short ?? item.label}
+              <span
+                className={cn(
+                  'mt-0.5 h-1 w-1 rounded-full',
+                  isActive(item.href) ? 'bg-indigo-600' : 'bg-transparent',
+                )}
+              />
             </Link>
           ))}
         </div>

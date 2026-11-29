@@ -1,17 +1,21 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   CalendarDays,
+  Cloud,
   Copy,
   FileText,
   FolderKanban,
   FolderPlus,
   Link2,
+  ShieldHalf,
   UserPlus,
+  Users,
+  Wifi,
 } from 'lucide-react';
 import {
   Avatar,
@@ -22,11 +26,15 @@ import {
   Field,
   inputCls,
   Modal,
+  PageHeader,
   RoleBadge,
+  Section,
   Spinner,
+  StatTile,
 } from '@/components/ui';
 import { ClientOnly } from '@/components/client-only';
 import { useWorkspace } from '@/lib/store';
+import { msConnected } from '@/lib/microsoft';
 import { cn, formatDay, relativeTime } from '@/lib/utils';
 
 const PROJECT_COLORS = [
@@ -68,6 +76,7 @@ function HomeInner() {
     myRole,
     createInvite,
     createProject,
+    isAdmin,
     toast,
   } = useWorkspace();
 
@@ -84,6 +93,11 @@ function HomeInner() {
     color: PROJECT_COLORS[0],
   });
   const [projectBusy, setProjectBusy] = useState(false);
+
+  const [msOk, setMsOk] = useState(false);
+  useEffect(() => {
+    setMsOk(msConnected());
+  }, []);
 
   const roleById = useMemo(
     () => Object.fromEntries(roles.map((r) => [r.id, r])),
@@ -125,50 +139,109 @@ function HomeInner() {
   };
 
   const recent = activities.slice(0, 8);
+  const firstName = me?.full_name.split(' ')[0] ?? '';
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-      {/* ===== PROJELER ===== */}
-      <section>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              {formatDay(new Date().toISOString())}
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Projeler
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Her projede tüm dosyalar ve kimin yüklediği tek yerde.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+    <div className="mx-auto max-w-6xl space-y-7">
+      {/* ===== BAŞLIK ===== */}
+      <PageHeader
+        eyebrow={formatDay(new Date().toISOString())}
+        title={`Merhaba, ${firstName}`}
+        description="Bugün ekip ne yapıyor, projelerde neler var — hepsi burada."
+        actions={
+          <>
+            {isAdmin ? (
+              <Link href="/app/admin" className={btnGhost}>
+                <ShieldHalf size={15} /> Yönetim
+              </Link>
+            ) : null}
             <button onClick={() => setInviteOpen(true)} className={btnGhost}>
               <UserPlus size={15} /> Davet et
             </button>
             <button onClick={() => setProjectOpen(true)} className={btnPrimary}>
               <FolderPlus size={16} /> Yeni proje
             </button>
-          </div>
-        </div>
+          </>
+        }
+      />
 
+      {/* ===== BAKIŞTA ÖZET ===== */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile
+          label="Projeler"
+          value={projects.length}
+          icon={FolderKanban}
+          tone="indigo"
+        />
+        <StatTile
+          label="Dosyalar"
+          value={documents.length}
+          icon={FileText}
+          tone="sky"
+        />
+        <StatTile
+          label="Ekip"
+          value={profiles.length}
+          icon={Users}
+          tone="amber"
+        />
+        <StatTile
+          label="Çevrimiçi"
+          value={onlineMembers.length}
+          icon={Wifi}
+          tone="emerald"
+        />
+      </div>
+
+      {/* ===== MICROSOFT BAĞLANTISI ===== */}
+      <div
+        className={cn(
+          cardCls,
+          'flex flex-wrap items-center gap-4 border-sky-100 bg-gradient-to-r from-sky-50 to-white p-4',
+        )}
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600 shadow-sm ring-1 ring-sky-100">
+          <Cloud size={20} strokeWidth={2.25} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-extrabold text-slate-800">
+            Microsoft Office & AutoCAD
+          </p>
+          <p className="text-xs leading-relaxed text-slate-500">
+            OneDrive’dan Word, Excel, PowerPoint ve{' '}
+            <span className="font-bold text-slate-600">.dwg</span> dosyalarını
+            doğrudan projeye aktar.
+          </p>
+        </div>
+        <Link href="/app/connections" className={btnPrimary}>
+          {msOk ? 'Dosyaları aktar' : 'Bağla'} <ArrowRight size={15} />
+        </Link>
+      </div>
+
+      {/* ===== PROJELER ===== */}
+      <Section
+        title="Projeler"
+        action={
+          <span className="text-xs font-semibold text-slate-400">
+            Her projede tüm dosyalar ve kimin yüklediği tek yerde
+          </span>
+        }
+      >
         {projects.length === 0 ? (
-          <div className="mt-4">
-            <Empty
-              title="Henüz proje yok"
-              hint="İlk projenizi oluşturun: “Bahçelievler Okul Projesi” gibi başlıklı alanlarda ekip dosyalarını paylaşır."
-              action={
-                <button
-                  onClick={() => setProjectOpen(true)}
-                  className={cn(btnPrimary, 'mt-2')}
-                >
-                  <FolderPlus size={15} /> Yeni proje oluştur
-                </button>
-              }
-            />
-          </div>
+          <Empty
+            title="Henüz proje yok"
+            hint="İlk projenizi oluşturun: “Bahçelievler Okul Projesi” gibi başlıklı alanlarda ekip dosyalarını paylaşır."
+            action={
+              <button
+                onClick={() => setProjectOpen(true)}
+                className={cn(btnPrimary, 'mt-2')}
+              >
+                <FolderPlus size={15} /> Yeni proje oluştur
+              </button>
+            }
+          />
         ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => {
               const { docs, ownerIds } = projectStats(p.id);
               const lastDoc = docs[0];
@@ -191,10 +264,10 @@ function HomeInner() {
                           color: p.color,
                         }}
                       >
-                        <FolderKanban size={19} />
+                        <FolderKanban size={19} strokeWidth={2.25} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-extrabold text-slate-800 group-hover:text-indigo-700">
+                        <h3 className="truncate text-[15px] font-extrabold text-slate-800 group-hover:text-indigo-700">
                           {p.name}
                         </h3>
                         <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
@@ -212,7 +285,7 @@ function HomeInner() {
                           const op = profiles.find((x) => x.id === oid);
                           if (!op) return null;
                           return (
-                            <span key={oid} className="ring-2 ring-white rounded-full">
+                            <span key={oid} className="rounded-full ring-2 ring-white">
                               <Avatar
                                 name={op.full_name}
                                 color={op.avatar_color}
@@ -242,25 +315,27 @@ function HomeInner() {
             })}
           </div>
         )}
-      </section>
+      </Section>
 
       {/* ===== EKİP + HAREKETLER ===== */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-800">
-              Ekip
-              <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                {onlineMembers.length} çevrimiçi
-              </span>
-            </h2>
+      <div className="grid gap-7 lg:grid-cols-2">
+        <Section
+          title="Ekip"
+          action={
             <button
               onClick={() => setInviteOpen(true)}
-              className="text-xs font-bold text-indigo-600 hover:underline"
+              className="text-xs font-bold text-indigo-600 transition hover:text-indigo-500 hover:underline"
             >
               + Çalışan davet et
             </button>
+          }
+        >
+          <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {onlineMembers.length} çevrimiçi
+            </span>
+            <span>· tıklayınca o kişinin tüm alanı açılır</span>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             {profiles.map((p) => {
@@ -307,12 +382,9 @@ function HomeInner() {
               );
             })}
           </div>
-        </section>
+        </Section>
 
-        <section>
-          <h2 className="mb-3 text-sm font-extrabold text-slate-800">
-            Son hareketler
-          </h2>
+        <Section title="Son hareketler">
           <div className={cn(cardCls, 'divide-y divide-slate-100 p-1')}>
             {recent.length === 0 ? (
               <div className="p-4">
@@ -347,7 +419,7 @@ function HomeInner() {
               })
             )}
           </div>
-        </section>
+        </Section>
       </div>
 
       {/* ===== MODALS ===== */}
@@ -474,7 +546,7 @@ function HomeInner() {
             />
           </Field>
           <div>
-            <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+            <span className="mb-1.5 block text-xs font-bold text-slate-600">
               Renk
             </span>
             <div className="flex flex-wrap gap-2">

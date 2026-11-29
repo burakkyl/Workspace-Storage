@@ -2,24 +2,130 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { X, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, CheckCircle2, AlertCircle, Inbox } from 'lucide-react';
 import { cn, initials } from '@/lib/utils';
 import { useWorkspace } from '@/lib/store';
 import type { Profile, Role, TaskPriority, TaskStatus } from '@/lib/types';
 
 export const inputCls =
-  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition';
+  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10';
 
-export const labelCls = 'mb-1.5 block text-xs font-semibold text-slate-600';
+export const labelCls = 'mb-1.5 block text-xs font-bold text-slate-600';
 
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-indigo-600/25 transition hover:bg-indigo-500 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50';
 
 export const btnGhost =
-  'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[.98] disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[.98] disabled:opacity-50';
 
 export const cardCls =
-  'rounded-2xl border border-slate-200 bg-white shadow-sm';
+  'rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]';
+
+/** Sayfa başlığı: eyebrow + başlık + açıklama + sağ aksiyonlar (tutarlı hiyerarşi). */
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  actions,
+}: {
+  eyebrow?: string;
+  title: React.ReactNode;
+  description?: string;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        {eyebrow ? (
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            {eyebrow}
+          </p>
+        ) : null}
+        <h1
+          className={cn(
+            'text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl',
+            eyebrow ? 'mt-1' : '',
+          )}
+        >
+          {title}
+        </h1>
+        {description ? (
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-slate-500">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {actions ? (
+        <div className="flex flex-wrap gap-2">{actions}</div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Bölüm başlığı: tutarlı tipografi + sağ tarafta eylem. */
+export function Section({
+  title,
+  action,
+  children,
+  className,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={className}>
+      <div className="mb-3.5 flex items-center justify-between gap-3">
+        <h2 className="text-base font-extrabold tracking-tight text-slate-900">
+          {title}
+        </h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Bakışta anlaşılan özet kutusu (5-saniye kuralı). */
+export function StatTile({
+  label,
+  value,
+  icon: Icon,
+  tone = 'indigo',
+}: {
+  label: string;
+  value: React.ReactNode;
+  icon: React.ElementType;
+  tone?: 'indigo' | 'emerald' | 'sky' | 'amber';
+}) {
+  const tones = {
+    indigo: 'bg-indigo-50 text-indigo-600',
+    emerald: 'bg-emerald-50 text-emerald-600',
+    sky: 'bg-sky-50 text-sky-600',
+    amber: 'bg-amber-50 text-amber-600',
+  } as const;
+  return (
+    <div className={cn(cardCls, 'flex items-center gap-3.5 p-4')}>
+      <span
+        className={cn(
+          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
+          tones[tone],
+        )}
+      >
+        <Icon size={20} strokeWidth={2.25} />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+        <p className="mt-0.5 truncate text-xl font-extrabold tracking-tight text-slate-900">
+          {value}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export function Spinner({ label }: { label?: string }) {
   return (
@@ -133,9 +239,16 @@ export function Empty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-10 text-center">
-      <p className="text-sm font-semibold text-slate-700">{title}</p>
-      {hint ? <p className="max-w-sm text-xs text-slate-500">{hint}</p> : null}
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-12 text-center">
+      <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
+        <Inbox size={20} />
+      </span>
+      <p className="text-sm font-bold text-slate-700">{title}</p>
+      {hint ? (
+        <p className="max-w-sm text-xs leading-relaxed text-slate-500">
+          {hint}
+        </p>
+      ) : null}
       {action}
     </div>
   );
