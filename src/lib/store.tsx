@@ -360,6 +360,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    try {
+      localStorage.removeItem('ortak-alan-device');
+    } catch {
+      /* yoksay */
+    }
     await supabase.auth.signOut();
     setSession(null);
   }, []);

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -11,6 +12,8 @@ import {
   Users,
 } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
+import { EntryForm } from '@/components/entry-form';
+import { Spinner } from '@/components/ui';
 
 const YEAR = new Date().getFullYear();
 
@@ -50,18 +53,18 @@ const features = [
 const steps = [
   {
     n: '1',
-    title: 'Alanı aç',
-    text: 'İlk yönetici kaydolur; çalışma alanı otomatik olarak oluşturulur.',
+    title: 'Odayı aç',
+    text: 'İlk yönetici sadece adını yazıp odayı açar; e-posta istenmez.',
   },
   {
     n: '2',
-    title: 'Çalışanları davet et',
-    text: 'Her üye davet kodu üretir; yeni çalışanlar kodla ekibe katılır.',
+    title: 'Kodla girsinler',
+    text: 'Yönetici katılım kodu üretir; ekip üyeleri kodla ve adıyla içeri girer.',
   },
   {
     n: '3',
-    title: 'Rol ver, belgeyi kilitle',
-    text: 'Yönetici rolleri atar, belgeleri yalnızca seçtiği rollere açar.',
+    title: 'Proje oluştur',
+    text: 'Herkes projeleri açar, dosyaları paylaşır; yönetici rolleri ve kilitleri verir.',
   },
 ];
 
@@ -80,20 +83,12 @@ export default function LandingPage() {
             <a href="#nasil" className="hover:text-slate-900">Nasıl çalışır</a>
             <a href="#kurulum" className="hover:text-slate-900">Mobil kurulum</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/login"
-              className="rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
-            >
-              Giriş yap
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-            >
-              Alan aç <ArrowRight size={15} />
-            </Link>
-          </div>
+          <a
+            href="#giris"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+          >
+            Odaya gir <ArrowRight size={15} />
+          </a>
         </div>
       </header>
 
@@ -111,28 +106,26 @@ export default function LandingPage() {
                 <span className="text-indigo-600"> çalışma alanı</span>
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Yönetici alanı açar, bağlanan herkesi görür. Çalışanlar birbirini
-                davet eder, herkesin kendi alanı vardır. Roller verilir; bazı
-                belgeler yalnızca belirli rollere açılır, diğerlerine kilitli
-                görünür.
+                E-posta yok, şifre yok. Yönetici odayı açar; ekip katılım
+                koduyla girer. Herkesin alanı ve projesi vardır, dosyalar tek
+                yerde ve kimin yüklediği bellidir.
               </p>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/signup"
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700"
-                >
-                  Çalışma alanını aç <ArrowRight size={16} />
-                </Link>
-                <Link
-                  href="/login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
-                >
-                  Zaten üyeyim
-                </Link>
+              <div className="mt-7 max-w-md">
+                <div id="giris" className="scroll-mt-24">
+                  <Suspense
+                    fallback={
+                      <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
+                        <Spinner label="Kontrol ediliyor…" />
+                      </div>
+                    }
+                  >
+                    <EntryForm />
+                  </Suspense>
+                </div>
               </div>
               <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-500">
-                <li className="flex items-center gap-1.5"><Check size={14} className="text-emerald-500" /> Canlı ekip görünümü</li>
-                <li className="flex items-center gap-1.5"><Check size={14} className="text-emerald-500" /> Davet sistemi</li>
+                <li className="flex items-center gap-1.5"><Check size={14} className="text-emerald-500" /> Sadece kodla giriş</li>
+                <li className="flex items-center gap-1.5"><Check size={14} className="text-emerald-500" /> Proje ve dosya görünümü</li>
                 <li className="flex items-center gap-1.5"><Check size={14} className="text-emerald-500" /> Kilitli belgeler</li>
               </ul>
             </div>
@@ -277,7 +270,7 @@ export default function LandingPage() {
                 <p className="mt-2 text-xs text-indigo-100">Bugün · 3 çevrimiçi · 5 açık iş</p>
               </div>
               <div className="mt-3 space-y-2">
-                {['Çalışma Alanı', 'İşler', 'Ajanda', 'Belgeler'].map((t, i) => (
+                {['Projeler', 'İşler', 'Ajanda', 'Belgeler'].map((t, i) => (
                   <div
                     key={t}
                     className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold ${i === 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-50 text-slate-600'}`}
@@ -299,14 +292,14 @@ export default function LandingPage() {
             Ekibinizi aynı alana toplayın
           </h2>
           <p className="mt-3 text-indigo-100">
-            İlk yönetici kaydı çalışma alanını otomatik olarak oluşturur.
+            Odayı aç, katılım kodunu ekibine ver — hepsi bu.
           </p>
-          <Link
-            href="/signup"
+          <a
+            href="#giris"
             className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-sm font-bold text-indigo-700 shadow-xl transition hover:bg-indigo-50"
           >
-            Hemen başlayın <ArrowRight size={16} />
-          </Link>
+            Odaya gir <ArrowRight size={16} />
+          </a>
         </div>
       </section>
 

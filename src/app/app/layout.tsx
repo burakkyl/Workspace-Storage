@@ -44,7 +44,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
     useWorkspace();
 
   useEffect(() => {
-    if (!loading && !session) router.replace('/login');
+    if (!loading && !session) router.replace('/');
   }, [loading, session, router]);
 
   if (loading) {
@@ -70,22 +70,22 @@ function AppShell({ children }: { children: React.ReactNode }) {
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
             <ShieldHalf size={26} />
           </span>
-          <h1 className="mt-4 text-lg font-extrabold">Davet gerekli</h1>
+          <h1 className="mt-4 text-lg font-extrabold">Katılım bulunamadı</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-500">
-            Bu hesap henüz bir çalışma alanına davet edilmedi. Geçerli bir davet
-            koduyla katılın ya da yeni bir alan oluşturun.
+            Bu cihazda çalışma alanına bağlı bir katılım yok. Ana sayfadan
+            katılım koduyla girin ya da odayı açın.
           </p>
           <div className="mt-6 flex flex-col gap-2">
             <button
-              onClick={() => router.push('/signup')}
+              onClick={() => router.replace('/')}
               className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
             >
-              Davet koduyla katıl
+              Ana sayfaya dön
             </button>
             <button
               onClick={async () => {
                 await signOut();
-                router.replace('/login');
+                router.replace('/');
               }}
               className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >

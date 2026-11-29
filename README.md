@@ -25,7 +25,7 @@ diğer rollere bu belgeler **kilitli** görünür.
 
 - **Next.js 16** (App Router, Turbopack) + **React 19** + **TypeScript**
 - **Tailwind CSS 4**
-- **Supabase**: Auth (e-posta/şifre), Postgres (**Row Level Security**), Realtime (değişiklik + presence), Storage (dosya belgeleri)
+- **Supabase**: Auth (**e-postasız** — oda açma + kodla giriş), Postgres (**Row Level Security**), Realtime (değişiklik + presence), Storage (dosya belgeleri)
 - **Vercel** dağıtımı
 
 ## Kurulum (geliştirme)
@@ -49,12 +49,16 @@ belgeler bu dosyayla gelir.
 
 ## İlk kullanım
 
-1. **Alanı açın:** Siteye ilk kaydolan kullanıcı otomatik olarak **Yönetici**
-   olur ve çalışma alanı oluşur (demo ekip hazır gelir).
-2. **Davet edin:** “Çalışan davet et” → kodu/köprüyü paylaşın.
-3. **Rol verin:** Yönetim → Üyeler → rol seçimi.
-4. **Belge kilitleyin:** Belgeler → kart üzerinde “Erişim” → rol seçin.
-   Kilitli belge herkese görünür; içeriğini yalnızca yetkili roller açabilir.
+1. **Odayı açın:** Siteye ilk giren kişi adını yazıp **odayı açar** ve otomatik
+   **Yönetici** olur. E-posta/şifre istenmez (demo ekip hazır gelir).
+2. **Katılım kodu üretin:** “Davet kodu” → kodu veya köprüyü ekiple paylaşın.
+3. **Kodla girsinler:** Ekip üyesi girişte **kodu + adını** yazar; cihazında
+   oturum açık tutulur.
+4. **Proje oluşturun:** Projeler → “Yeni proje”; tüm dosyalar projede toplanır,
+   her dosyada kimin yüklediği yazar.
+5. **Rol verin / belge kilitleyin:** Yönetim → Üyeler → rol; Belgeler →
+   “Erişim” → rol seçin. Kilitli belgenin içeriği yalnızca yetkili rollerde
+   açılır.
 
 ### Mobil kurulum
 
