@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -54,6 +54,21 @@ function AppShell({ children }: { children: React.ReactNode }) {
     if (!loading && !session) router.replace('/');
   }, [loading, session, router]);
 
+  // Yeni kayıt/ katışımdan hemen sonra profil yüklenene kadar hata kartı GÖSTERME
+  const [meGraceOver, setMeGraceOver] = useState(false);
+  useEffect(() => {
+    if (me) {
+      setMeGraceOver(false);
+      return;
+    }
+    if (loading || !session) {
+      setMeGraceOver(false);
+      return;
+    }
+    const t = setTimeout(() => setMeGraceOver(true), 5000);
+    return () => clearTimeout(t);
+  }, [me, session, loading]);
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -71,6 +86,14 @@ function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!me) {
+    // Profil henüz yükleniyorsa kısa süre sadece spinner göster
+    if (!meGraceOver) {
+      return (
+        <div className="flex min-h-screen items-center justify-center">
+          <Spinner label="Profil hazırlanıyor…" />
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl">

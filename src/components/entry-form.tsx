@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, DoorOpen, KeyRound, PartyPopper } from 'lucide-react';
-import { btnPrimary, Field, inputCls, Spinner } from '@/components/ui';
+import { ArrowRight, Copy, DoorOpen, KeyRound, PartyPopper } from 'lucide-react';
+import { btnPrimary, btnGhost, Field, inputCls, Spinner } from '@/components/ui';
 import { useWorkspace } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { cn } from '@/lib/utils';
+import { cn, randomInviteCode } from '@/lib/utils';
 
 const DEVICE_KEY = 'ortak-alan-device';
 
@@ -47,11 +47,41 @@ async function waitForProfile(): Promise<boolean> {
   return false;
 }
 
+/** Oda açılınca bir "Yönetici kurtarma kodu" üretir (çıkış sonrası / yeni cihaz girişi için). */
+async function mintRecoveryCode(uid: string): Promise<string | null> {
+  try {
+    const { data: role } = await supabase
+      .from('roles')
+      .select('id')
+      .eq('is_admin', true)
+      .limit(1)
+      .maybeSingle();
+    if (!role) return null;
+    for (let i = 0; i < 4; i++) {
+      const code = randomInviteCode();
+      const { data: inv, error } = await supabase
+        .from('invitations')
+        .insert({
+          code,
+          role_id: role.id,
+          invited_by: uid,
+          note: 'Yönetici kurtarma kodu',
+        })
+        .select('code')
+        .maybeSingle();
+      if (!error && inv) return String(inv.code);
+    }
+  } catch {
+    /* yoksay — kod üretilemezse panel yine açılır */
+  }
+  return null;
+}
+
 export function EntryForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialCode = searchParams.get('code')?.trim().toUpperCase() ?? '';
-  const { loading, session, me, signUp, signOut } = useWorkspace();
+  const { loading, session, me, signUp, signOut, toast } = useWorkspace();
 
   const [mode, setMode] = useState<'loading' | 'open' | 'join'>('loading');
   const [code, setCode] = useState(initialCode);
@@ -60,6 +90,8 @@ export function EntryForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const openingRef = useRef(false);
 
   // Cihaz hatırlaması (sessiz giriş) + oda durumu
   useEffect(() => {
@@ -83,9 +115,7 @@ export function EntryForm() {
       }
       const { data } = await supabase.rpc('room_status');
       if (!alive) return;
-      setMode(
-        data && (data as RoomStatus).has_members ? 'join' : 'open',
-      );
+      setMode(data && (data as RoomStatus).has_members ? 'join' : 'open');
     })();
     return () => {
       alive = false;
@@ -93,9 +123,12 @@ export function EntryForm() {
   }, []);
 
   // Girişli ve profilli ise doğrudan uygulamaya git
+  // (oda açma akışı sırasında onay paneli gösterileceği için bu yönlendirme ertelenir)
   useEffect(() => {
+    if (opened) return;
+    if (openingRef.current) return;
     if (!loading && session && me) router.replace('/app');
-  }, [loading, session, me, router]);
+  }, [loading, session, me, opened, router]);
 
   // Kod yazılınca rol ipucu
   useEffect(() => {
@@ -126,7 +159,7 @@ export function EntryForm() {
     if (!name.trim()) return;
     setBusy(true);
     try {
-      // Önceki denemeden profilesuz oturum kaldıysa temizle
+      // Önceden profilesuz oturum kaldıysa temizle
       if (session && !me) await signOut();
 
       const creds = randomCreds();
@@ -159,21 +192,43 @@ export function EntryForm() {
         }
         router.replace('/app');
       } else {
+        // ---- ODAYI AÇ ----
+        openingRef.current = true;
         const err = await signUp(creds.email, creds.password, name);
         if (err) {
           setError(err);
+          openingRef.current = false;
           return;
         }
         localStorage.setItem(DEVICE_KEY, JSON.stringify(creds));
         const ok = await waitForProfile();
         if (!ok) {
+          // Profil gerçekten oluşmuşsa (gecikmeli/oturum hatası) cihaz kaydını
+          // koru; kullanıcı sayfayı yenileyince otomatik girecek.
+          const { data: rs } = await supabase.rpc('room_status');
+          if (rs && (rs as RoomStatus).has_members) {
+            setError(
+              'Oda açıldı ama oturum doğrulanamadı. Sayfayı yenileyin — bu cihaz otomatik olarak girecek.',
+            );
+            return;
+          }
           localStorage.removeItem(DEVICE_KEY);
           await signOut();
+          openingRef.current = false;
           setError('Oda açılamadı. Sayfayı yenileyip tekrar deneyin.');
           return;
         }
+        const { data: ud } = await supabase.auth.getUser();
+        const uid = ud.user?.id;
+        const recovery = uid ? await mintRecoveryCode(uid) : null;
+        setRecoveryCode(recovery);
         setOpened(true);
       }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Beklenmeyen bir hata oluştu.',
+      );
+      openingRef.current = false;
     } finally {
       setBusy(false);
     }
@@ -189,10 +244,48 @@ export function EntryForm() {
           Oda açıldı, hoş geldin!
         </h3>
         <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-slate-500">
-          Şimdi projelerini oluşturan. Ekibini katmak için sağ üstteki
-          <strong> “Davet kodu”</strong> ile katılım kodu üret, kodu onlara
-          ver — kodla girerler.
+          Şimdi projelerini oluşturabilirsin. Ekip üyeleri{" "}
+          <strong>katılım koduyla</strong> girer — kodu ana sayfadan üretip
+          onlara verirsin.
         </p>
+
+        {recoveryCode ? (
+          <div className="mt-4 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 text-left">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-500">
+              Yönetici kurtarma kodun — sakla!
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <code className="flex-1 rounded-xl bg-white px-3 py-2.5 text-center font-mono text-lg font-extrabold tracking-[0.2em] text-slate-800 shadow-sm">
+                {recoveryCode}
+              </code>
+              <button
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(recoveryCode);
+                    toast('Kod kopyalandı.');
+                  } catch {
+                    toast('Kopyalanamadı, kodu elle not al.', 'error');
+                  }
+                }}
+                className={cn(btnGhost, 'shrink-0 bg-white')}
+                aria-label="Kodu kopyala"
+              >
+                <Copy size={15} />
+              </button>
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              Çıkış yaparsan veya başka bir cihazdan gireceksen bu kodu
+              “Kodla gir” bölümünde kullanırsın. Ayrıca Yönetim → Davetler
+              bölümünde de görünür.
+            </p>
+          </div>
+        ) : (
+          <p className="mt-4 rounded-2xl bg-amber-50 px-3 py-2.5 text-[11px] font-semibold text-amber-700">
+            Kurtarma kodu üretilemedi — gerektiğinde Yönetim → Davetler’den
+            “Yönetici” rolüyle yeni kod üretebilirsin.
+          </p>
+        )}
+
         <button
           onClick={() => router.replace('/app')}
           className={cn(btnPrimary, 'mt-5 w-full')}
@@ -214,44 +307,43 @@ export function EntryForm() {
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl">
       {mode === 'open' ? (
-        <>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <DoorOpen size={20} />
-            </span>
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900">
-                Odayı aç
-              </h3>
-              <p className="text-xs text-slate-500">
-                İlk yönetici sensin — sadece adını yaz.
-              </p>
-            </div>
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <DoorOpen size={20} />
+          </span>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              Odayı aç
+            </h3>
+            <p className="text-xs text-slate-500">
+              İlk yönetici sensin — sadece adını yaz.
+            </p>
           </div>
-        </>
+        </div>
       ) : (
-        <>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <KeyRound size={20} />
-            </span>
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900">
-                Kodla gir
-              </h3>
-              <p className="text-xs text-slate-500">
-                Yöneticinin verdiği katılım kodunu ve adını yaz.
-              </p>
-            </div>
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <KeyRound size={20} />
+          </span>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              Kodla gir
+            </h3>
+            <p className="text-xs text-slate-500">
+              Yöneticinin verdiği katılım kodunu ve adını yaz.
+            </p>
           </div>
-        </>
+        </div>
       )}
 
       <form onSubmit={submit} className="mt-5 space-y-4">
         {mode === 'join' ? (
           <Field label="Katılım kodu">
             <input
-              className={cn(inputCls, 'text-center font-mono tracking-[0.25em] uppercase')}
+              className={cn(
+                inputCls,
+                'text-center font-mono tracking-[0.25em] uppercase',
+              )}
               placeholder="K7X2M9"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -306,7 +398,7 @@ export function EntryForm() {
 
       <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
         E-posta istenmez. Bu cihazda otomatik açık tutulur; dilediğin an
-        çıkış yapabilirsin.
+        çıkış yapabilirsin (çıkışta kurtarma kodunla geri girersin).
       </p>
     </div>
   );
