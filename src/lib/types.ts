@@ -78,6 +78,15 @@ export type AgendaEvent = {
 
 export type DocKind = 'note' | 'file';
 
+export type Project = {
+  id: string;
+  name: string;
+  description: string;
+  color: string;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type DocMeta = {
   id: string;
   name: string;
@@ -86,6 +95,7 @@ export type DocMeta = {
   size: number;
   owner_id: string;
   allowed_role_ids: string[];
+  project_id: string | null;
   created_at: string;
   updated_at: string;
 };

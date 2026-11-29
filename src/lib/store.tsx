@@ -17,6 +17,7 @@ import type {
   DocMeta,
   Invitation,
   Profile,
+  Project,
   Role,
   Task,
   TaskPriority,
@@ -58,6 +59,7 @@ type WorkspaceContextValue = {
   documents: DocMeta[];
   bodies: Record<string, DocBody>;
   invitations: Invitation[];
+  projects: Project[];
   online: string[];
   toasts: ToastItem[];
   toast: (message: string, kind?: 'ok' | 'error') => void;
@@ -83,13 +85,26 @@ type WorkspaceContextValue = {
     name: string,
     content: string,
     allowedRoleIds: string[],
+    projectId?: string | null,
   ) => Promise<boolean>;
   uploadFile: (
     file: File,
     allowedRoleIds: string[],
+    projectId?: string | null,
   ) => Promise<boolean>;
   deleteDocument: (doc: DocMeta) => Promise<void>;
   setDocumentRoles: (docId: string, roleIds: string[]) => Promise<void>;
+  setDocumentProject: (docId: string, projectId: string | null) => Promise<void>;
+  createProject: (input: {
+    name: string;
+    description?: string;
+    color: string;
+  }) => Promise<string | null>;
+  updateProject: (
+    id: string,
+    input: { name: string; description?: string; color: string },
+  ) => Promise<boolean>;
+  deleteProject: (id: string) => Promise<void>;
   signedUrl: (body: DocBody) => Promise<string | null>;
   createInvite: (roleId: string, note: string) => Promise<string | null>;
   revokeInvite: (id: string) => Promise<void>;
@@ -132,6 +147,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [documents, setDocuments] = useState<DocMeta[]>([]);
   const [bodies, setBodies] = useState<Record<string, DocBody>>({});
   const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [online, setOnline] = useState<string[]>([]);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -155,6 +171,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       d,
       b,
       inv,
+      pj,
     ] = await Promise.all([
       supabase.from('roles').select('*').order('created_at'),
       supabase.from('profiles').select('*').order('created_at'),
@@ -175,6 +192,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         .from('invitations')
         .select('*')
         .order('created_at', { ascending: false }),
+      supabase.from('projects').select('*').order('created_at'),
     ]);
 
     if (r.data) setRoles(r.data as Role[]);
@@ -190,6 +208,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setBodies(map);
     }
     if (inv.data) setInvitations(inv.data as Invitation[]);
+    if (pj.data) setProjects(pj.data as Project[]);
   }, []);
 
   const refreshRef = useRef(refresh);
@@ -226,6 +245,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setDocuments([]);
       setBodies({});
       setInvitations([]);
+      setProjects([]);
       setOnline([]);
       setLoading(false);
       return;
@@ -467,7 +487,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createNote = useCallback(
-    async (name: string, content: string, allowedRoleIds: string[]) => {
+    async (
+      name: string,
+      content: string,
+      allowedRoleIds: string[],
+      projectId?: string | null,
+    ) => {
       if (!me) return false;
       const { data, error } = await supabase
         .from('documents')
@@ -478,6 +503,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           size: new Blob([content]).size,
           owner_id: me.id,
           allowed_role_ids: allowedRoleIds,
+          project_id: projectId ?? null,
         })
         .select('id')
         .single();
@@ -489,16 +515,27 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         await supabase.from('documents').delete().eq('id', data.id);
         return fail(bodyErr, 'Belge içeriği kaydedilemedi.');
       }
-      await addActivity(`"${name.trim()}" belgesini oluşturdu`);
+      const proj = projectId
+        ? projects.find((x) => x.id === projectId)
+        : null;
+      await addActivity(
+        proj
+          ? `"${name.trim()}" belgesini "${proj.name}" projesine ekledi`
+          : `"${name.trim()}" belgesini oluşturdu`,
+      );
       toast('Belge oluşturuldu.');
       await refreshRef.current();
       return true;
     },
-    [me, fail, addActivity, toast],
+    [me, fail, addActivity, toast, projects],
   );
 
   const uploadFile = useCallback(
-    async (file: File, allowedRoleIds: string[]) => {
+    async (
+      file: File,
+      allowedRoleIds: string[],
+      projectId?: string | null,
+    ) => {
       if (!me) return false;
       const docId = crypto.randomUUID();
       const path = `${docId}/${file.name}`;
@@ -510,6 +547,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         size: file.size,
         owner_id: me.id,
         allowed_role_ids: allowedRoleIds,
+        project_id: projectId ?? null,
       });
       if (error) return fail(error, 'Belge kaydedilemedi.');
 
@@ -530,12 +568,19 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         return fail(bodyErr, 'Belge kaydedilemedi.');
       }
 
-      await addActivity(`"${file.name}" dosyasını yükledi`);
+      const proj = projectId
+        ? projects.find((x) => x.id === projectId)
+        : null;
+      await addActivity(
+        proj
+          ? `"${file.name}" dosyasını "${proj.name}" projesine yükledi`
+          : `"${file.name}" dosyasını yükledi`,
+      );
       toast('Dosya yüklendi.');
       await refreshRef.current();
       return true;
     },
-    [me, fail, addActivity, toast],
+    [me, fail, addActivity, toast, projects],
   );
 
   const deleteDocument = useCallback(
@@ -563,6 +608,72 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         .eq('id', docId);
       if (error) return fail(error, 'Erişim güncellenemedi.');
       toast('Belge erişimi güncellendi.');
+      await refreshRef.current();
+    },
+    [fail, toast],
+  );
+
+  const setDocumentProject = useCallback(
+    async (docId: string, projectId: string | null) => {
+      const { error } = await supabase
+        .from('documents')
+        .update({ project_id: projectId, updated_at: new Date().toISOString() })
+        .eq('id', docId);
+      if (error) return fail(error, 'Proje güncellenemedi.');
+      toast('Belge projesi güncellendi.');
+      await refreshRef.current();
+    },
+    [fail, toast],
+  );
+
+  const createProject = useCallback(
+    async (input: { name: string; description?: string; color: string }) => {
+      if (!me) return null;
+      const { data, error } = await supabase
+        .from('projects')
+        .insert({
+          name: input.name.trim(),
+          description: (input.description ?? '').trim(),
+          color: input.color,
+          created_by: me.id,
+        })
+        .select('id')
+        .single();
+      if (error) return fail(error, 'Proje oluşturulamadı.');
+      await addActivity(`"${input.name.trim()}" projesini oluşturdu`);
+      toast('Proje oluşturuldu.');
+      await refreshRef.current();
+      return data.id as string;
+    },
+    [me, fail, addActivity, toast],
+  );
+
+  const updateProject = useCallback(
+    async (
+      id: string,
+      input: { name: string; description?: string; color: string },
+    ) => {
+      const { error } = await supabase
+        .from('projects')
+        .update({
+          name: input.name.trim(),
+          description: (input.description ?? '').trim(),
+          color: input.color,
+        })
+        .eq('id', id);
+      if (error) return fail(error, 'Proje güncellenemedi.');
+      toast('Proje güncellendi.');
+      await refreshRef.current();
+      return true;
+    },
+    [fail, toast],
+  );
+
+  const deleteProject = useCallback(
+    async (id: string) => {
+      const { error } = await supabase.from('projects').delete().eq('id', id);
+      if (error) return fail(error, 'Proje silinemedi.');
+      toast('Proje silindi. Dosyaları “Genel”e taşındı.');
       await refreshRef.current();
     },
     [fail, toast],
@@ -734,6 +845,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     documents,
     bodies,
     invitations,
+    projects,
     online,
     toasts,
     toast,
@@ -754,6 +866,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     uploadFile,
     deleteDocument,
     setDocumentRoles,
+    setDocumentProject,
+    createProject,
+    updateProject,
+    deleteProject,
     signedUrl,
     createInvite,
     revokeInvite,

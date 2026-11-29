@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import {
   Download,
   FileText,
+  FolderKanban,
   Lock,
   ShieldCheck,
   StickyNote,
@@ -14,7 +15,8 @@ import type { DocMeta } from '@/lib/types';
 import { cn, formatDay, formatSize } from '@/lib/utils';
 
 export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void }) {
-  const { bodies, signedUrl, me, myRole, roles, profiles, toast } = useWorkspace();
+  const { bodies, signedUrl, me, myRole, roles, profiles, projects, toast } =
+    useWorkspace();
   const [downloading, setDownloading] = useState(false);
   const body = bodies[doc.id];
   const allowed = canViewDoc(doc, me, myRole);
@@ -55,7 +57,20 @@ export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void 
           <p className="mt-0.5 text-xs text-slate-400">
             {doc.kind === 'note' ? 'Not' : formatSize(doc.size)} ·{' '}
             {formatDay(doc.created_at)}
-            {owner ? ` · ${owner.full_name}` : ''}
+          </p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="flex items-center gap-1 font-semibold text-slate-500">
+              <FolderKanban size={11} className="text-indigo-400" />
+              {doc.project_id
+                ? (projects.find((p) => p.id === doc.project_id)?.name ?? 'Proje')
+                : 'Genel'}
+            </span>
+            {owner ? (
+              <span className="flex items-center gap-1 font-semibold text-slate-500">
+                <Avatar name={owner.full_name} color={owner.avatar_color} size={14} />
+                {owner.full_name} yükledi
+              </span>
+            ) : null}
           </p>
         </div>
         {owner ? (

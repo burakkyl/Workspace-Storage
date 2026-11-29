@@ -37,7 +37,9 @@ export default function DocumentsPage() {
     createNote,
     uploadFile,
     setDocumentRoles,
+    setDocumentProject,
     deleteDocument,
+    projects,
   } = useWorkspace();
 
   const [query, setQuery] = useState('');
@@ -48,6 +50,12 @@ export default function DocumentsPage() {
   const [noteRoles, setNoteRoles] = useState<string[]>([]);
   const [manageRoles, setManageRoles] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [projectFilter, setProjectFilter] = useState<
+    'all' | 'general' | string
+  >('all');
+  const [targetProject, setTargetProject] = useState<string>('');
+  const [noteProject, setNoteProject] = useState<string>('');
+  const [manageProject, setManageProject] = useState<string>('');
   const fileRef = useRef<HTMLInputElement>(null);
 
   const roleById = useMemo(
@@ -57,32 +65,49 @@ export default function DocumentsPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr-TR');
-    if (!q) return documents;
-    return documents.filter((d) =>
-      d.name.toLocaleLowerCase('tr-TR').includes(q),
-    );
-  }, [documents, query]);
+    return documents.filter((d) => {
+      if (projectFilter === 'general' && d.project_id !== null) return false;
+      if (
+        projectFilter !== 'all' &&
+        projectFilter !== 'general' &&
+        d.project_id !== projectFilter
+      )
+        return false;
+      if (!q) return true;
+      return d.name.toLocaleLowerCase('tr-TR').includes(q);
+    });
+  }, [documents, query, projectFilter]);
+
+  const projectNameOf = (pid: string | null) =>
+    pid ? (projects.find((p) => p.id === pid)?.name ?? 'Proje') : 'Genel';
 
   const openManage = (doc: DocMeta) => {
     setManageDoc(doc);
     setManageRoles([...(doc.allowed_role_ids ?? [])]);
+    setManageProject(doc.project_id ?? '');
   };
 
   const submitNote = async () => {
     if (!noteForm.name.trim()) return;
     setBusy(true);
-    const ok = await createNote(noteForm.name, noteForm.content, noteRoles);
+    const ok = await createNote(
+      noteForm.name,
+      noteForm.content,
+      noteRoles,
+      noteProject || null,
+    );
     setBusy(false);
     if (ok) {
       setNoteOpen(false);
       setNoteForm({ name: '', content: '' });
       setNoteRoles([]);
+      setNoteProject('');
     }
   };
 
   const handleFile = async (file: File) => {
     setBusy(true);
-    await uploadFile(file, []);
+    await uploadFile(file, [], targetProject || null);
     setBusy(false);
     if (fileRef.current) fileRef.current.value = '';
   };
@@ -90,6 +115,10 @@ export default function DocumentsPage() {
   const saveManage = async () => {
     if (!manageDoc) return;
     await setDocumentRoles(manageDoc.id, manageRoles);
+    const nextProject = manageProject || null;
+    if ((manageDoc.project_id ?? null) !== nextProject) {
+      await setDocumentProject(manageDoc.id, nextProject);
+    }
     setManageDoc(null);
   };
 
@@ -103,7 +132,20 @@ export default function DocumentsPage() {
             yetkili rollere açıktır.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            className={cn(inputCls, 'w-auto py-2.5 text-xs font-semibold')}
+            value={targetProject}
+            onChange={(e) => setTargetProject(e.target.value)}
+            title="Yüklemenin ekleneceği proje"
+          >
+            <option value="">Genel</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
           <button onClick={() => setNoteOpen(true)} className={btnGhost}>
             <StickyNote size={15} /> Not oluştur
           </button>
@@ -127,18 +169,62 @@ export default function DocumentsPage() {
         </div>
       </div>
 
-      {/* search */}
-      <div className="relative max-w-md">
-        <Search
-          size={16}
-          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
-        />
-        <input
-          className={cn(inputCls, 'pl-10')}
-          placeholder="Belge ara…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+      {/* search + project filter */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-xs">
+          <Search
+            size={16}
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            className={cn(inputCls, 'pl-10')}
+            placeholder="Belge ara…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <div className="-mx-1 flex flex-1 gap-1.5 overflow-x-auto px-1 pb-1">
+          <button
+            onClick={() => setProjectFilter('all')}
+            className={cn(
+              'shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition',
+              projectFilter === 'all'
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
+            )}
+          >
+            Tümü ({documents.length})
+          </button>
+          <button
+            onClick={() => setProjectFilter('general')}
+            className={cn(
+              'shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition',
+              projectFilter === 'general'
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
+            )}
+          >
+            Genel ({documents.filter((d) => !d.project_id).length})
+          </button>
+          {projects.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => setProjectFilter(p.id)}
+              className={cn(
+                'flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition',
+                projectFilter === p.id
+                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
+              )}
+            >
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: p.color }}
+              />
+              {p.name} ({documents.filter((d) => d.project_id === p.id).length})
+            </button>
+          ))}
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -201,10 +287,22 @@ export default function DocumentsPage() {
                     <span className="block truncate text-sm font-extrabold text-slate-800">
                       {d.name}
                     </span>
-                    <span className="mt-1 block text-[11px] font-semibold text-slate-400">
-                      {d.kind === 'note' ? 'Not' : formatSize(d.size)} ·{' '}
-                      {formatDay(d.created_at)}
-                    </span>
+                  <span className="mt-1 block text-[11px] font-semibold text-slate-400">
+                    {d.kind === 'note' ? 'Not' : formatSize(d.size)} ·{' '}
+                    {formatDay(d.created_at)}
+                  </span>
+                  <span className="mt-1 flex items-center gap-1 text-[11px] font-bold text-slate-500">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{
+                        background: d.project_id
+                          ? (projects.find((p) => p.id === d.project_id)
+                              ?.color ?? '#94a3b8')
+                          : '#94a3b8',
+                      }}
+                    />
+                    {projectNameOf(d.project_id)}
+                  </span>
                   </span>
                   <span className="flex w-full flex-wrap items-center gap-1.5">
                     {allowedRoles.length === 0 ? (
@@ -277,6 +375,20 @@ export default function DocumentsPage() {
               onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
             />
           </Field>
+          <Field label="Proje">
+            <select
+              className={inputCls}
+              value={noteProject}
+              onChange={(e) => setNoteProject(e.target.value)}
+            >
+              <option value="">Genel</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
           <RoleCheckboxes selected={noteRoles} onChange={setNoteRoles} roles={roles} />
           <button
             className={cn(btnPrimary, 'w-full')}
@@ -305,6 +417,20 @@ export default function DocumentsPage() {
                 <p className="text-[11px] text-slate-400">Kimler görebilir?</p>
               </div>
             </div>
+            <Field label="Proje">
+              <select
+                className={inputCls}
+                value={manageProject}
+                onChange={(e) => setManageProject(e.target.value)}
+              >
+                <option value="">Genel</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <RoleCheckboxes
               selected={manageRoles}
               onChange={setManageRoles}

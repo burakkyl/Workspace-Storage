@@ -328,3 +328,36 @@ insert into public.roles (name, color, is_system, is_admin) values
   ('Çalışan', '#059669', true, false),
   ('Stajyer', '#d97706', true, false)
 on conflict (name) do nothing;
+
+-- ============ PROJELER (başlıklı çalışma alanları) ============
+-- Örn. "Bahçelievler Okul Projesi" — dosyalar projeye ait olur, null = Genel
+create table if not exists public.projects (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  description text not null default '',
+  color text not null default '#4f46e5',
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.projects enable row level security;
+
+drop policy if exists projects_read on public.projects;
+create policy projects_read on public.projects for select to authenticated using (true);
+drop policy if exists projects_insert on public.projects;
+create policy projects_insert on public.projects for insert to authenticated with check (created_by = auth.uid());
+drop policy if exists projects_update on public.projects;
+create policy projects_update on public.projects for update to authenticated using (created_by = auth.uid() or public.is_admin(auth.uid()));
+drop policy if exists projects_delete on public.projects;
+create policy projects_delete on public.projects for delete to authenticated using (created_by = auth.uid() or public.is_admin(auth.uid()));
+
+alter table public.documents add column if not exists project_id uuid references public.projects(id) on delete set null;
+create index if not exists idx_documents_project on public.documents(project_id);
+
+do $$
+begin
+  begin
+    alter publication supabase_realtime add table public.projects;
+  exception when others then null;
+  end;
+end $$;

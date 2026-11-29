@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   CalendarDays,
   FileText,
-  LayoutDashboard,
+  FolderKanban,
   ListChecks,
   LogOut,
   ShieldHalf,
@@ -17,7 +17,7 @@ import { useWorkspace } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { href: '/app', label: 'Çalışma Alanı', icon: LayoutDashboard },
+  { href: '/app', label: 'Projeler', icon: FolderKanban },
   { href: '/app/tasks', label: 'İşler', icon: ListChecks },
   { href: '/app/agenda', label: 'Ajanda', icon: CalendarDays },
   { href: '/app/documents', label: 'Belgeler', icon: FileText },
@@ -220,7 +220,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
               )}
             >
               <item.icon size={20} />
-              {item.label === 'Çalışma Alanı' ? 'Alan' : item.label}
+              {item.label}
             </Link>
           ))}
         </div>

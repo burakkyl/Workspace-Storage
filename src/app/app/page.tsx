@@ -2,15 +2,16 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
+  ArrowRight,
   CalendarDays,
-  CheckSquare,
   Copy,
   FileText,
+  FolderKanban,
+  FolderPlus,
   Link2,
-  Lock,
   UserPlus,
-  Users,
 } from 'lucide-react';
 import {
   Avatar,
@@ -25,35 +26,48 @@ import {
   Spinner,
 } from '@/components/ui';
 import { ClientOnly } from '@/components/client-only';
-import { canViewDoc, useWorkspace } from '@/lib/store';
-import { cn, formatDay, isToday, relativeTime } from '@/lib/utils';
+import { useWorkspace } from '@/lib/store';
+import { cn, formatDay, relativeTime } from '@/lib/utils';
+
+const PROJECT_COLORS = [
+  '#4f46e5',
+  '#0891b2',
+  '#059669',
+  '#d97706',
+  '#db2777',
+  '#7c3aed',
+  '#dc2626',
+  '#0284c7',
+];
 
 export default function WorkspacePage() {
   return (
     <ClientOnly
       fallback={
         <div className="mx-auto max-w-6xl py-10">
-          <Spinner label="Çalışma alanı yükleniyor…" />
+          <Spinner label="Projeler yükleniyor…" />
         </div>
       }
     >
-      <WorkspaceInner />
+      <HomeInner />
     </ClientOnly>
   );
 }
 
-function WorkspaceInner() {
+function HomeInner() {
+  const router = useRouter();
   const {
     profiles,
     roles,
     tasks,
     activities,
     documents,
+    projects,
     online,
     me,
     myRole,
-    isAdmin,
     createInvite,
+    createProject,
     toast,
   } = useWorkspace();
 
@@ -63,52 +77,27 @@ function WorkspaceInner() {
   const [inviteBusy, setInviteBusy] = useState(false);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
 
+  const [projectOpen, setProjectOpen] = useState(false);
+  const [projectForm, setProjectForm] = useState({
+    name: '',
+    description: '',
+    color: PROJECT_COLORS[0],
+  });
+  const [projectBusy, setProjectBusy] = useState(false);
+
   const roleById = useMemo(
     () => Object.fromEntries(roles.map((r) => [r.id, r])),
     [roles],
   );
-
   const onlineSet = useMemo(() => new Set(online), [online]);
   const onlineMembers = profiles.filter((p) => onlineSet.has(p.id));
-
-  const openTasks = tasks.filter((t) => t.status !== 'done');
-  const lockedDocs = documents.filter(
-    (d) => !canViewDoc(d, me, myRole),
-  ).length;
-
-  const stats = [
-    { label: 'Üye', value: profiles.length, icon: Users, tint: 'text-indigo-600 bg-indigo-50' },
-    {
-      label: 'Çevrimiçi',
-      value: onlineMembers.length,
-      icon: Users,
-      tint: 'text-emerald-600 bg-emerald-50',
-    },
-    {
-      label: 'Açık iş',
-      value: openTasks.length,
-      icon: CheckSquare,
-      tint: 'text-amber-600 bg-amber-50',
-    },
-    {
-      label: 'Kilitli belge',
-      value: lockedDocs,
-      icon: Lock,
-      tint: 'text-rose-600 bg-rose-50',
-    },
-  ];
-
-  const recent = activities.slice(0, 8);
 
   const defaultRoleId =
     roles.find((r) => !r.is_admin)?.id ?? roles[0]?.id ?? '';
 
   const submitInvite = async () => {
     setInviteBusy(true);
-    const code = await createInvite(
-      inviteRoleId || defaultRoleId,
-      inviteNote,
-    );
+    const code = await createInvite(inviteRoleId || defaultRoleId, inviteNote);
     setInviteBusy(false);
     if (code) setCreatedCode(code);
   };
@@ -117,101 +106,171 @@ function WorkspaceInner() {
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/invite/${createdCode}`
     : '';
 
+  const submitProject = async () => {
+    if (!projectForm.name.trim()) return;
+    setProjectBusy(true);
+    const id = await createProject(projectForm);
+    setProjectBusy(false);
+    if (id) {
+      setProjectOpen(false);
+      setProjectForm({ name: '', description: '', color: PROJECT_COLORS[0] });
+      router.push(`/app/p/${id}`);
+    }
+  };
+
+  const projectStats = (projectId: string) => {
+    const docs = documents.filter((d) => d.project_id === projectId);
+    const ownerIds = Array.from(new Set(docs.map((d) => d.owner_id)));
+    return { docs, ownerIds };
+  };
+
+  const recent = activities.slice(0, 8);
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      {/* page head */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            {formatDay(new Date().toISOString())}
-          </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Çalışma Alanı
-          </h1>
-        </div>
-        <button onClick={() => setInviteOpen(true)} className={btnPrimary}>
-          <UserPlus size={16} /> Çalışan davet et
-        </button>
-      </div>
-
-      {/* stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className={cn(cardCls, 'p-4')}>
-            <span className={cn('inline-flex rounded-lg p-2', s.tint)}>
-              <s.icon size={16} />
-            </span>
-            <p className="mt-2 text-2xl font-extrabold tracking-tight">{s.value}</p>
-            <p className="text-xs font-semibold text-slate-500">{s.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* online now */}
-      <section className={cn(cardCls, 'p-5')}>
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-800">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            </span>
-            Şu an çevrimiçi
-          </h2>
-          <span className="text-xs font-semibold text-slate-400">
-            {onlineMembers.length} kişi
-          </span>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-4">
-          {onlineMembers.length === 0 ? (
-            <p className="text-sm text-slate-400">
-              Şu anda kimse bağlı değil. Sayfayı açık tutan üyeler burada görünür.
+    <div className="mx-auto max-w-6xl space-y-8">
+      {/* ===== PROJELER ===== */}
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              {formatDay(new Date().toISOString())}
             </p>
-          ) : (
-            onlineMembers.map((p) => (
-              <Link
-                key={p.id}
-                href={`/app/m/${p.id}`}
-                className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-slate-50"
-              >
-                <Avatar
-                  name={p.full_name}
-                  color={p.avatar_color}
-                  size={40}
-                  online
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-800">
-                    {p.full_name}
-                    {p.id === me?.id ? ' (siz)' : ''}
-                  </p>
-                  <p className="truncate text-[11px] font-semibold text-emerald-600">
-                    {roleById[p.role_id]?.name ?? ''}
-                  </p>
-                </div>
-              </Link>
-            ))
-          )}
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Projeler
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Her projede tüm dosyalar ve kimin yüklediği tek yerde.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setInviteOpen(true)} className={btnGhost}>
+              <UserPlus size={15} /> Davet et
+            </button>
+            <button onClick={() => setProjectOpen(true)} className={btnPrimary}>
+              <FolderPlus size={16} /> Yeni proje
+            </button>
+          </div>
         </div>
+
+        {projects.length === 0 ? (
+          <div className="mt-4">
+            <Empty
+              title="Henüz proje yok"
+              hint="İlk projenizi oluşturun: “Bahçelievler Okul Projesi” gibi başlıklı alanlarda ekip dosyalarını paylaşır."
+              action={
+                <button
+                  onClick={() => setProjectOpen(true)}
+                  className={cn(btnPrimary, 'mt-2')}
+                >
+                  <FolderPlus size={15} /> Yeni proje oluştur
+                </button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {projects.map((p) => {
+              const { docs, ownerIds } = projectStats(p.id);
+              const lastDoc = docs[0];
+              return (
+                <Link
+                  key={p.id}
+                  href={`/app/p/${p.id}`}
+                  className={cn(
+                    cardCls,
+                    'group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg',
+                  )}
+                >
+                  <div className="h-1.5 w-full" style={{ background: p.color }} />
+                  <div className="flex flex-1 flex-col p-4">
+                    <div className="flex items-start gap-3">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                        style={{
+                          background: `${p.color}18`,
+                          color: p.color,
+                        }}
+                      >
+                        <FolderKanban size={19} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-sm font-extrabold text-slate-800 group-hover:text-indigo-700">
+                          {p.name}
+                        </h3>
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
+                          {p.description || 'Açıklama eklenmedi.'}
+                        </p>
+                      </div>
+                      <ArrowRight
+                        size={16}
+                        className="mt-1 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500"
+                      />
+                    </div>
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                      <div className="flex -space-x-2">
+                        {ownerIds.slice(0, 4).map((oid) => {
+                          const op = profiles.find((x) => x.id === oid);
+                          if (!op) return null;
+                          return (
+                            <span key={oid} className="ring-2 ring-white rounded-full">
+                              <Avatar
+                                name={op.full_name}
+                                color={op.avatar_color}
+                                size={24}
+                              />
+                            </span>
+                          );
+                        })}
+                        {ownerIds.length > 4 ? (
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-[9px] font-bold text-slate-600 ring-2 ring-white">
+                            +{ownerIds.length - 4}
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-slate-400">
+                        <FileText size={12} /> {docs.length} dosya
+                        {lastDoc ? (
+                          <span className="ml-1 font-medium text-slate-300">
+                            · {relativeTime(lastDoc.created_at)}
+                          </span>
+                        ) : null}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* members */}
-        <section className="lg:col-span-2">
+      {/* ===== EKİP + HAREKETLER ===== */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-slate-800">
-              Ekip üyeleri ({profiles.length})
+            <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-800">
+              Ekip
+              <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                {onlineMembers.length} çevrimiçi
+              </span>
             </h2>
-            <span className="text-xs text-slate-400">Alana tıklayıp detayları görün</span>
+            <button
+              onClick={() => setInviteOpen(true)}
+              className="text-xs font-bold text-indigo-600 hover:underline"
+            >
+              + Çalışan davet et
+            </button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {profiles.map((p) => {
               const role = roleById[p.role_id] ?? null;
               const isOpen = onlineSet.has(p.id);
               const mine = tasks.filter(
                 (t) => t.assignee_id === p.id && t.status !== 'done',
               ).length;
-              const todayCount = activities.filter(
-                (a) => a.member_id === p.id && isToday(a.created_at),
+              const fileCount = documents.filter(
+                (d) => d.owner_id === p.id,
               ).length;
               return (
                 <Link
@@ -219,50 +278,28 @@ function WorkspaceInner() {
                   href={`/app/m/${p.id}`}
                   className={cn(
                     cardCls,
-                    'group flex items-start gap-3.5 p-4 transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md',
+                    'flex items-center gap-3 p-3.5 transition hover:border-indigo-300 hover:shadow-md',
                   )}
                 >
                   <Avatar
                     name={p.full_name}
                     color={p.avatar_color}
-                    size={46}
+                    size={42}
                     online={isOpen}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-extrabold text-slate-800">
-                        {p.full_name}
-                        {p.id === me?.id ? (
-                          <span className="ml-1.5 text-[10px] font-bold text-indigo-500">
-                            SİZ
-                          </span>
-                        ) : null}
-                      </p>
-                      <RoleBadge role={role} size="sm" />
-                      {p.is_demo ? (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                          Demo
+                    <p className="truncate text-sm font-extrabold text-slate-800">
+                      {p.full_name}
+                      {p.id === me?.id ? (
+                        <span className="ml-1.5 text-[10px] font-bold text-indigo-500">
+                          SİZ
                         </span>
                       ) : null}
-                    </div>
-                    <p className="mt-0.5 truncate text-xs text-slate-400">{p.title}</p>
-                    <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] font-semibold text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <CheckSquare size={12} className="text-amber-500" /> {mine} açık iş
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <FileText size={12} className="text-indigo-500" /> bugün{' '}
-                        {todayCount} kayıt
-                      </span>
-                      <span
-                        className={cn(
-                          'flex items-center gap-1',
-                          isOpen ? 'text-emerald-600' : 'text-slate-400',
-                        )}
-                      >
-                        {isOpen
-                          ? 'çevrimiçi'
-                          : `son görülme ${relativeTime(p.last_seen)}`}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <RoleBadge role={role} size="sm" />
+                      <span className="text-[10px] font-semibold text-slate-400">
+                        {fileCount} dosya · {mine} açık iş
                       </span>
                     </div>
                   </div>
@@ -272,7 +309,6 @@ function WorkspaceInner() {
           </div>
         </section>
 
-        {/* activity feed */}
         <section>
           <h2 className="mb-3 text-sm font-extrabold text-slate-800">
             Son hareketler
@@ -280,7 +316,10 @@ function WorkspaceInner() {
           <div className={cn(cardCls, 'divide-y divide-slate-100 p-1')}>
             {recent.length === 0 ? (
               <div className="p-4">
-                <Empty title="Henüz hareket yok" hint="Ekip yaptıklarında burada görünür." />
+                <Empty
+                  title="Henüz hareket yok"
+                  hint="Ekip yaptıklarında burada görünür."
+                />
               </div>
             ) : (
               recent.map((a) => {
@@ -311,7 +350,7 @@ function WorkspaceInner() {
         </section>
       </div>
 
-      {/* invite modal */}
+      {/* ===== MODALS ===== */}
       <Modal
         open={inviteOpen}
         onClose={() => {
@@ -345,7 +384,7 @@ function WorkspaceInner() {
                   toast('Bağlantı kopyalandı.');
                 }}
               >
-                <Copy size={15} /> Bağlantıyı kopyala
+                <Copy size={15} /> Bağlantı
               </button>
               <button
                 className={btnPrimary}
@@ -354,13 +393,9 @@ function WorkspaceInner() {
                   toast('Kod kopyalandı.');
                 }}
               >
-                <Copy size={15} /> Kodu kopyala
+                <Copy size={15} /> Kod
               </button>
             </div>
-            <p className="text-center text-xs text-slate-400">
-              Bu bağlantıyı yeni çalışana gönderin; kayıt olduğunda rolü otomatik
-              atanır.
-            </p>
             <button
               className={cn(btnPrimary, 'w-full')}
               onClick={() => {
@@ -374,17 +409,14 @@ function WorkspaceInner() {
           </div>
         ) : (
           <div className="space-y-4">
-            <Field
-              label="Atanacak rol"
-              hint="Yeni üye bu rolle ekibe katılır (sonradan değiştirilebilir)."
-            >
+            <Field label="Atanacak rol">
               <select
                 className={inputCls}
                 value={inviteRoleId || defaultRoleId}
                 onChange={(e) => setInviteRoleId(e.target.value)}
               >
                 {roles
-                  .filter((r) => isAdmin || !r.is_admin)
+                  .filter((r) => myRole?.is_admin || !r.is_admin)
                   .map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
@@ -392,10 +424,10 @@ function WorkspaceInner() {
                   ))}
               </select>
             </Field>
-            <Field label="Not (isteğe bağlı)" hint="Davet sayfasında görünür.">
+            <Field label="Not (isteğe bağlı)">
               <input
                 className={inputCls}
-                placeholder="Örn. Tasarım ekibine katıl"
+                placeholder="Örn. Mühendislik ekibine katıl"
                 value={inviteNote}
                 onChange={(e) => setInviteNote(e.target.value)}
               />
@@ -413,6 +445,64 @@ function WorkspaceInner() {
             </p>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={projectOpen}
+        onClose={() => setProjectOpen(false)}
+        title="Yeni proje"
+      >
+        <div className="space-y-4">
+          <Field label="Proje adı" hint="Örn. Bahçelievler Okul Projesi">
+            <input
+              className={inputCls}
+              placeholder="Proje başlığı"
+              value={projectForm.name}
+              onChange={(e) =>
+                setProjectForm({ ...projectForm, name: e.target.value })
+              }
+            />
+          </Field>
+          <Field label="Açıklama">
+            <textarea
+              className={cn(inputCls, 'min-h-[70px] resize-y')}
+              placeholder="Kısa proje tanımı…"
+              value={projectForm.description}
+              onChange={(e) =>
+                setProjectForm({ ...projectForm, description: e.target.value })
+              }
+            />
+          </Field>
+          <div>
+            <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+              Renk
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {PROJECT_COLORS.map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setProjectForm({ ...projectForm, color: c })}
+                  className={cn(
+                    'h-8 w-8 rounded-full transition',
+                    projectForm.color === c
+                      ? 'ring-2 ring-offset-2 ring-slate-400'
+                      : 'hover:scale-110',
+                  )}
+                  style={{ background: c }}
+                  aria-label={`Renk ${c}`}
+                />
+              ))}
+            </div>
+          </div>
+          <button
+            className={cn(btnPrimary, 'w-full')}
+            disabled={projectBusy || !projectForm.name.trim()}
+            onClick={submitProject}
+          >
+            <FolderPlus size={16} />
+            {projectBusy ? 'Oluşturuluyor…' : 'Projeyi oluştur'}
+          </button>
+        </div>
       </Modal>
     </div>
   );

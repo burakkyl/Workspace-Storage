@@ -48,7 +48,7 @@ const tabs: { key: TabKey; label: string; icon: typeof Sparkles }[] = [
   { key: 'tasks', label: 'İşler', icon: CheckSquare },
   { key: 'todos', label: 'Yapılacaklar', icon: ListChecks },
   { key: 'agenda', label: 'Ajanda', icon: CalendarDays },
-  { key: 'docs', label: 'Belgeler', icon: FileText },
+  { key: 'docs', label: 'Dosyaları', icon: FileText },
 ];
 
 export default function MemberPage() {
@@ -84,6 +84,7 @@ function MemberPageInner() {
     activities,
     events,
     documents,
+    projects,
     online,
     me,
     myRole,
@@ -561,14 +562,34 @@ function MemberPageInner() {
                       <span className="block truncate text-sm font-bold text-slate-800">
                         {d.name}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-                        {allowed ? <LockOpen size={11} className="text-emerald-500" /> : <Lock size={11} className="text-rose-500" />}
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full"
+                          style={{
+                            background: d.project_id
+                              ? (projects.find((p) => p.id === d.project_id)
+                                  ?.color ?? '#94a3b8')
+                              : '#94a3b8',
+                          }}
+                        />
+                        {d.project_id
+                          ? (projects.find((p) => p.id === d.project_id)?.name ??
+                            'Proje')
+                          : 'Genel'}
+                        <span className="text-slate-300">·</span>
+                        {allowed ? (
+                          <LockOpen size={11} className="text-emerald-500" />
+                        ) : (
+                          <Lock size={11} className="text-rose-500" />
+                        )}
                         {allowed
                           ? 'Açık'
-                          : `Kilitli · ${d.allowed_role_ids
-                              .map((rid) => roles.find((r) => r.id === rid)?.name)
-                              .filter(Boolean)
-                              .join(', ') || 'rol kısıtlı'}`}
+                          : `Kilitli · ${
+                              d.allowed_role_ids
+                                .map((rid) => roles.find((r) => r.id === rid)?.name)
+                                .filter(Boolean)
+                                .join(', ') || 'rol kısıtlı'
+                            }`}
                       </span>
                     </span>
                   </button>
