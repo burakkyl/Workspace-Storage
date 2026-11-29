@@ -1,0 +1,230 @@
+'use client';
+
+import { Suspense, useEffect } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  CalendarDays,
+  FileText,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  ShieldHalf,
+} from 'lucide-react';
+import { BrandMark } from '@/components/brand';
+import { Avatar, RoleBadge, Spinner } from '@/components/ui';
+import { useWorkspace } from '@/lib/store';
+import { cn } from '@/lib/utils';
+
+const navItems = [
+  { href: '/app', label: 'Çalışma Alanı', icon: LayoutDashboard },
+  { href: '/app/tasks', label: 'İşler', icon: ListChecks },
+  { href: '/app/agenda', label: 'Ajanda', icon: CalendarDays },
+  { href: '/app/documents', label: 'Belgeler', icon: FileText },
+];
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <Spinner label="Yükleniyor…" />
+        </div>
+      }
+    >
+      <AppShell>{children}</AppShell>
+    </Suspense>
+  );
+}
+
+function AppShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { loading, session, me, myRole, online, profiles, signOut, isAdmin } =
+    useWorkspace();
+
+  useEffect(() => {
+    if (!loading && !session) router.replace('/login');
+  }, [loading, session, router]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner label="Çalışma alanı yükleniyor…" />
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner label="Yönlendiriliyorsunuz…" />
+      </div>
+    );
+  }
+
+  if (!me) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
+            <ShieldHalf size={26} />
+          </span>
+          <h1 className="mt-4 text-lg font-extrabold">Davet gerekli</h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500">
+            Bu hesap henüz bir çalışma alanına davet edilmedi. Geçerli bir davet
+            koduyla katılın ya da yeni bir alan oluşturun.
+          </p>
+          <div className="mt-6 flex flex-col gap-2">
+            <button
+              onClick={() => router.push('/signup')}
+              className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              Davet koduyla katıl
+            </button>
+            <button
+              onClick={async () => {
+                await signOut();
+                router.replace('/login');
+              }}
+              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Çıkış yap
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const items = isAdmin
+    ? [...navItems, { href: '/app/admin', label: 'Yönetim', icon: ShieldHalf }]
+    : navItems;
+
+  const isActive = (href: string) =>
+    href === '/app' ? pathname === '/app' : pathname.startsWith(href);
+
+  const onlineHere = online.filter((id) => profiles.some((p) => p.id === id));
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200 bg-white md:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-slate-100 px-5">
+          <BrandMark size={32} />
+          <div className="leading-tight">
+            <p className="text-[15px] font-extrabold tracking-tight">Ortak Alan</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              çalışma alanı
+            </p>
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-1 px-3 py-4">
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition',
+                isActive(item.href)
+                  ? 'bg-indigo-50 text-indigo-700'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+              )}
+            >
+              <item.icon size={18} />
+              {item.label}
+              {item.href === '/app' && onlineHere.length > 0 ? (
+                <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  {onlineHere.length}
+                </span>
+              ) : null}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="border-t border-slate-100 p-4">
+          <Link
+            href={`/app/m/${me.id}`}
+            className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-slate-50"
+          >
+            <Avatar
+              name={me.full_name}
+              color={me.avatar_color}
+              size={38}
+              online={online.includes(me.id)}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-slate-800">{me.full_name}</p>
+              <div className="mt-0.5">
+                <RoleBadge role={myRole} size="sm" />
+              </div>
+            </div>
+          </Link>
+          <button
+            onClick={async () => {
+              await signOut();
+              router.replace('/');
+            }}
+            className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-rose-600"
+          >
+            <LogOut size={16} /> Çıkış yap
+          </button>
+        </div>
+      </aside>
+
+      {/* mobile header */}
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur md:hidden">
+        <Link href="/app" className="flex items-center gap-2">
+          <BrandMark size={28} />
+          <span className="text-[15px] font-extrabold tracking-tight">Ortak Alan</span>
+        </Link>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            {onlineHere.length} çevrimiçi
+          </span>
+          <button
+            onClick={async () => {
+              await signOut();
+              router.replace('/');
+            }}
+            aria-label="Çıkış yap"
+            className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
+      </header>
+
+      {/* main */}
+      <main className="min-h-screen px-4 pt-20 pb-24 md:px-8 md:pt-8 md:pb-10 md:pl-72">
+        {children}
+      </main>
+
+      {/* mobile bottom nav */}
+      <nav
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden',
+          'pb-[env(safe-area-inset-bottom)]',
+        )}
+      >
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))` }}>
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'flex flex-col items-center gap-0.5 px-1 py-2.5 text-[10px] font-bold transition',
+                isActive(item.href) ? 'text-indigo-600' : 'text-slate-400',
+              )}
+            >
+              <item.icon size={20} />
+              {item.label === 'Çalışma Alanı' ? 'Alan' : item.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
