@@ -60,6 +60,26 @@ belgeler bu dosyayla gelir.
    “Erişim” → rol seçin. Kilitli belgenin içeriği yalnızca yetkili rollerde
    açılır.
 
+### Microsoft Office / AutoCAD bağlama (OneDrive)
+
+Word, Excel, PowerPoint ve AutoCAD (`.dwg`/`.dxf`) dosyaları OneDrive’dan
+seçilip bir projeye aktarılır (OAuth 2.0 PKCE, yalnızca `Files.Read` + `offline_access`).
+
+1. [Azure portal](https://portal.azure.com/) → **Entra ID → Uygulamaları kaydet → Yeni kayıt**
+   - Hesap türü: **“Bu organizasyon dizinleri ve diğer Microsoft hesapları”**
+2. **Yönlendirme URI’leri** → platform **SPA**:
+   - `https://ortak-alan.vercel.app/app/connections/callback`
+   - (yerel) `http://localhost:3000/app/connections/callback`
+3. **API izinleri → Microsoft Graph → Delege edilmiş**: `Files.Read`, `offline_access`
+4. **Application (client) ID** değerini ortama verin:
+   - Vercel: *Settings → Environment Variables* → `NEXT_PUBLIC_MS_CLIENT_ID` → redeploy
+   - Yerel: `.env.local`
+
+Aynı adımlar uygulamadaki **Bağlantılar** sayfasında da görsel olarak yer alır.
+Client ID girilmediği durumda sayfa kurulum rehberini gösterir.
+AutoCAD dosyaları görünürse OneDrive’a kaydedilmiş olmalıdır (AutoCAD →
+Farklı Kaydet → OneDrive).
+
 ### Mobil kurulum
 
 - **iPhone/iPad:** Safari → Paylaş → **Ana Ekrana Ekle**

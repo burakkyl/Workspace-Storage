@@ -9,6 +9,7 @@ import {
   FolderKanban,
   ListChecks,
   LogOut,
+  Plug,
   ShieldHalf,
 } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
@@ -16,11 +17,17 @@ import { Avatar, RoleBadge, Spinner } from '@/components/ui';
 import { useWorkspace } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
-const navItems = [
+const navItems: {
+  href: string;
+  label: string;
+  short?: string;
+  icon: typeof Plug;
+}[] = [
   { href: '/app', label: 'Projeler', icon: FolderKanban },
   { href: '/app/tasks', label: 'İşler', icon: ListChecks },
   { href: '/app/agenda', label: 'Ajanda', icon: CalendarDays },
   { href: '/app/documents', label: 'Belgeler', icon: FileText },
+  { href: '/app/connections', label: 'Bağlantılar', short: 'Bağlantı', icon: Plug },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -220,7 +227,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
               )}
             >
               <item.icon size={20} />
-              {item.label}
+              {item.short ?? item.label}
             </Link>
           ))}
         </div>
