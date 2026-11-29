@@ -58,7 +58,7 @@ function TasksInner() {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    assigneeId: '',
+    assigneeIds: [] as string[],
     priority: 'normal' as TaskPriority,
     dueDate: '',
   });
@@ -68,6 +68,8 @@ function TasksInner() {
     () => Object.fromEntries(roles.map((r) => [r.id, r])),
     [roles],
   );
+
+  const canAssignOthers = !!myRole?.is_admin;
 
   const filtered = useMemo(() => {
     if (filter === 'mine') return tasks.filter((t) => t.assignee_id === me?.id);
@@ -79,18 +81,30 @@ function TasksInner() {
 
   const submit = async () => {
     if (!form.title.trim() || !me) return;
+    const ids = canAssignOthers
+      ? form.assigneeIds.length > 0
+        ? form.assigneeIds
+        : [me.id]
+      : [me.id];
     setBusy(true);
     const ok = await createTask({
       title: form.title,
       description: form.description,
-      assigneeId: form.assigneeId || me.id,
+      assigneeId: ids[0],
+      assigneeIds: ids,
       priority: form.priority,
       dueDate: form.dueDate || null,
     });
     setBusy(false);
     if (ok) {
       setOpen(false);
-      setForm({ title: '', description: '', assigneeId: '', priority: 'normal', dueDate: '' });
+      setForm({
+        title: '',
+        description: '',
+        assigneeIds: me ? [me.id] : [],
+        priority: 'normal',
+        dueDate: '',
+      });
     }
   };
 
@@ -109,7 +123,13 @@ function TasksInner() {
             Atanan görevleri takip edin, durumları güncelleyin.
           </p>
         </div>
-        <button onClick={() => setOpen(true)} className={btnPrimary}>
+        <button
+          onClick={() => {
+            setForm((f) => ({ ...f, assigneeIds: me ? [me.id] : [] }));
+            setOpen(true);
+          }}
+          className={btnPrimary}
+        >
           <Plus size={16} /> Yeni görev
         </button>
       </div>
@@ -288,20 +308,75 @@ function TasksInner() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </Field>
-          <Field label="Kime atanacak">
-            <select
-              className={inputCls}
-              value={form.assigneeId || me?.id || ''}
-              onChange={(e) => setForm({ ...form, assigneeId: e.target.value })}
+          {canAssignOthers ? (
+            <Field
+              label="Kime atanacak"
+              hint="Her seçili kişiye aynı görevden ayrı ayrı oluşturulur."
             >
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.full_name}
-                  {p.id === me?.id ? ' (siz)' : ''}
-                </option>
-              ))}
-            </select>
-          </Field>
+              <div className="grid gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 sm:grid-cols-2">
+                {profiles.map((p) => {
+                  const checked = form.assigneeIds.includes(p.id);
+                  return (
+                    <label
+                      key={p.id}
+                      className={cn(
+                        'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition',
+                        checked
+                          ? 'bg-white font-bold text-slate-800 shadow-sm ring-1 ring-indigo-300'
+                          : 'font-semibold text-slate-600 hover:bg-white/70',
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 shrink-0 accent-indigo-600"
+                        checked={checked}
+                        onChange={() =>
+                          setForm((f) => ({
+                            ...f,
+                            assigneeIds: checked
+                              ? f.assigneeIds.filter((x) => x !== p.id)
+                              : [...f.assigneeIds, p.id],
+                          }))
+                        }
+                      />
+                      <Avatar
+                        name={p.full_name}
+                        color={p.avatar_color}
+                        size={22}
+                      />
+                      <span className="min-w-0 truncate">
+                        {p.full_name}
+                        {p.id === me?.id ? ' (siz)' : ''}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              {form.assigneeIds.length > 1 ? (
+                <p className="mt-1.5 text-[11px] font-bold text-indigo-600">
+                  {form.assigneeIds.length} kişiye görev oluşturulacak
+                </p>
+              ) : null}
+            </Field>
+          ) : (
+            <Field
+              label="Kime atanacak"
+              hint="Görev atamayı yönetici yapar; yeni görevler size atanır."
+            >
+              <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                {me ? (
+                  <Avatar
+                    name={me.full_name}
+                    color={me.avatar_color}
+                    size={26}
+                  />
+                ) : null}
+                <span className="text-sm font-bold text-slate-700">
+                  {me?.full_name} (siz)
+                </span>
+              </div>
+            </Field>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Öncelik">
               <select
@@ -327,10 +402,18 @@ function TasksInner() {
           </div>
           <button
             className={cn(btnPrimary, 'w-full')}
-            disabled={busy || !form.title.trim()}
+            disabled={
+              busy ||
+              !form.title.trim() ||
+              (canAssignOthers && form.assigneeIds.length === 0)
+            }
             onClick={submit}
           >
-            {busy ? 'Oluşturuluyor…' : 'Görevi oluştur'}
+            {busy
+              ? 'Oluşturuluyor…'
+              : canAssignOthers && form.assigneeIds.length > 1
+                ? `${form.assigneeIds.length} görev oluştur`
+                : 'Görevi oluştur'}
           </button>
         </div>
       </Modal>

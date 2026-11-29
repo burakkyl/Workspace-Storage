@@ -132,7 +132,7 @@ function MemberPageInner() {
   const memberEvents = useMemo(
     () =>
       events
-        .filter((e) => e.member_id === id)
+        .filter((e) => e.member_id === id || e.member_id === null)
         .sort((a, b) => +new Date(a.start_at) - +new Date(b.start_at)),
     [events, id],
   );

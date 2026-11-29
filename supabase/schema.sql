@@ -69,7 +69,8 @@ create table if not exists public.activities (
 
 create table if not exists public.events (
   id uuid primary key default gen_random_uuid(),
-  member_id uuid not null references public.profiles(id) on delete cascade,
+  -- NULL = tüm ekip için plan (yalnız yönetici oluşturabilir)
+  member_id uuid references public.profiles(id) on delete cascade,
   title text not null,
   start_at timestamptz not null,
   end_at timestamptz,
@@ -255,7 +256,8 @@ create policy activities_delete on public.activities for delete to authenticated
 drop policy if exists events_read on public.events;
 create policy events_read on public.events for select to authenticated using (true);
 drop policy if exists events_insert on public.events;
-create policy events_insert on public.events for insert to authenticated with check (member_id = auth.uid());
+-- üye kendi etkinliğini ekler; yönetici başkaları ve tüm ekip (NULL) için plan yapabilir
+create policy events_insert on public.events for insert to authenticated with check (member_id = auth.uid() or public.is_admin(auth.uid()));
 drop policy if exists events_update on public.events;
 create policy events_update on public.events for update to authenticated using (member_id = auth.uid() or public.is_admin(auth.uid()));
 drop policy if exists events_delete on public.events;

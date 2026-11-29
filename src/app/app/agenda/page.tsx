@@ -70,13 +70,19 @@ function AgendaInner() {
     end: '10:00',
     location: '',
     kind: 'meeting' as AgendaEvent['kind'],
+    target: 'me' as 'me' | 'team' | 'members',
+    memberIds: [] as string[],
   });
   const [busy, setBusy] = useState(false);
+
+  const canPlan = !!myRole?.is_admin;
 
   const filtered = useMemo(() => {
     const list =
       scope === 'mine'
-        ? events.filter((e) => e.member_id === me?.id)
+        ? events.filter(
+            (e) => e.member_id === me?.id || e.member_id === null,
+          )
         : events;
     return [...list].sort(
       (a, b) => +new Date(a.start_at) - +new Date(b.start_at),
@@ -95,6 +101,7 @@ function AgendaInner() {
 
   const submit = async () => {
     if (!form.title.trim()) return;
+    if (form.target === 'members' && form.memberIds.length === 0) return;
     setBusy(true);
     const start = new Date(`${form.date}T${form.start}`);
     const end = new Date(`${form.date}T${form.end}`);
@@ -104,10 +111,19 @@ function AgendaInner() {
       endAt: end > start ? end.toISOString() : null,
       location: form.location,
       kind: form.kind,
+      team: canPlan && form.target === 'team',
+      memberIds:
+        canPlan && form.target === 'members' ? form.memberIds : undefined,
     });
     setBusy(false);
     setOpen(false);
-    setForm({ ...form, title: '', location: '' });
+    setForm({
+      ...form,
+      title: '',
+      location: '',
+      target: 'me',
+      memberIds: [],
+    });
   };
 
   return (
@@ -116,7 +132,9 @@ function AgendaInner() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Ajanda</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Toplantı, görev ve kişisel etkinliklerinizi planlayın.
+            {canPlan
+              ? 'Kendi programınızı ekleyin; “Tüm ekip” seçerek herkese plan yaptırın.'
+              : 'Kendi programınızı oluşturun; ekip planları da burada görünür.'}
           </p>
         </div>
         <button onClick={() => setOpen(true)} className={btnPrimary}>
@@ -152,7 +170,7 @@ function AgendaInner() {
           title="Etkinlik yok"
           hint={
             scope === 'mine'
-              ? 'İlk etkinliğinizi ekleyin; ekip görünür.'
+              ? 'Kendi programınızı ekleyin; tüm ekip planları da burada görünür.'
               : 'Takımda planlanmış etkinlik bulunmuyor.'
           }
           action={
@@ -216,7 +234,11 @@ function AgendaInner() {
                                 <MapPin size={11} /> {e.location}
                               </span>
                             ) : null}
-                            {scope === 'team' && member ? (
+                            {!e.member_id ? (
+                              <span className="flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-600">
+                                <Users size={10} /> Tüm ekip
+                              </span>
+                            ) : scope === 'team' && member ? (
                               <span className="flex items-center gap-1.5">
                                 <Avatar
                                   name={member.full_name}
@@ -315,12 +337,90 @@ function AgendaInner() {
               />
             </Field>
           </div>
+          {canPlan ? (
+            <Field
+              label="Kime"
+              hint={
+                form.target === 'team'
+                  ? 'Tüm ekip üyelerinin ajandasında görünür.'
+                  : form.target === 'members'
+                    ? 'Seçili her üyeye ayrı etkinlik kopyalanır.'
+                    : 'Yalnız kendi ajandanıza eklenir.'
+              }
+            >
+              <select
+                className={inputCls}
+                value={form.target}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    target: e.target.value as 'me' | 'team' | 'members',
+                  })
+                }
+              >
+                <option value="me">Benim (kişisel)</option>
+                <option value="team">Tüm ekip</option>
+                <option value="members">Belirli üyeler…</option>
+              </select>
+            </Field>
+          ) : null}
+          {canPlan && form.target === 'members' ? (
+            <div className="grid gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 sm:grid-cols-2">
+              {profiles.map((p) => {
+                const checked = form.memberIds.includes(p.id);
+                return (
+                  <label
+                    key={p.id}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition',
+                      checked
+                        ? 'bg-white font-bold text-slate-800 shadow-sm ring-1 ring-indigo-300'
+                        : 'font-semibold text-slate-600 hover:bg-white/70',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 shrink-0 accent-indigo-600"
+                      checked={checked}
+                      onChange={() =>
+                        setForm((f) => ({
+                          ...f,
+                          memberIds: checked
+                            ? f.memberIds.filter((x) => x !== p.id)
+                            : [...f.memberIds, p.id],
+                        }))
+                      }
+                    />
+                    <Avatar
+                      name={p.full_name}
+                      color={p.avatar_color}
+                      size={22}
+                    />
+                    <span className="min-w-0 truncate">
+                      {p.full_name}
+                      {p.id === me?.id ? ' (siz)' : ''}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          ) : null}
           <button
             className={cn(btnPrimary, 'w-full')}
-            disabled={busy || !form.title.trim()}
+            disabled={
+              busy ||
+              !form.title.trim() ||
+              (form.target === 'members' && form.memberIds.length === 0)
+            }
             onClick={submit}
           >
-            {busy ? 'Ekleniyor…' : 'Ajandaya ekle'}
+            {busy
+              ? 'Ekleniyor…'
+              : form.target === 'team'
+                ? 'Tüm ekip için planla'
+                : form.target === 'members' && form.memberIds.length > 0
+                  ? `${form.memberIds.length} üyeye planla`
+                  : 'Ajandaya ekle'}
           </button>
         </div>
       </Modal>

@@ -67,7 +67,8 @@ export type EventKind = 'meeting' | 'task' | 'personal' | 'other';
 
 export type AgendaEvent = {
   id: string;
-  member_id: string;
+  /** null = tüm ekip için planlanmış etkinlik */
+  member_id: string | null;
   title: string;
   start_at: string;
   end_at: string | null;

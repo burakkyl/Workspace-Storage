@@ -32,6 +32,8 @@ type NewTaskInput = {
   title: string;
   description?: string;
   assigneeId: string;
+  /** Toplu atama: verilirse her üyeye ayrı görev oluşturulur */
+  assigneeIds?: string[];
   priority?: TaskPriority;
   dueDate?: string | null;
 };
@@ -42,6 +44,10 @@ type NewEventInput = {
   endAt?: string | null;
   location?: string;
   kind?: AgendaEvent['kind'];
+  /** true = tüm ekip için plan (member_id NULL, yalnız yönetici) */
+  team?: boolean;
+  /** belirli üyelere kopya etkinlik (yönetici toplu plan) */
+  memberIds?: string[];
 };
 
 type WorkspaceContextValue = {
@@ -383,20 +389,33 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const createTask = useCallback(
     async (input: NewTaskInput) => {
       if (!me) return false;
-      const { error } = await supabase.from('tasks').insert({
-        title: input.title.trim(),
-        description: (input.description ?? '').trim(),
-        assignee_id: input.assigneeId,
-        created_by: me.id,
-        priority: input.priority ?? 'normal',
-        due_date: input.dueDate || null,
-      });
+      const ids =
+        input.assigneeIds && input.assigneeIds.length > 0
+          ? input.assigneeIds
+          : [input.assigneeId];
+      const { error } = await supabase.from('tasks').insert(
+        ids.map((aid) => ({
+          title: input.title.trim(),
+          description: (input.description ?? '').trim(),
+          assignee_id: aid,
+          created_by: me.id,
+          priority: input.priority ?? 'normal',
+          due_date: input.dueDate || null,
+        })),
+      );
       if (error) return fail(error, 'Görev oluşturulamadı.');
-      toast('Görev oluşturuldu.');
+      if (ids.length > 1) {
+        toast(`${ids.length} görev oluşturuldu.`);
+        await addActivity(
+          `"${input.title.trim()}" görevini ${ids.length} kişiye atadı`,
+        );
+      } else {
+        toast('Görev oluşturuldu.');
+      }
       await refreshRef.current();
       return true;
     },
-    [me, fail, toast],
+    [me, fail, toast, addActivity],
   );
 
   const setTaskStatus = useCallback(
@@ -466,17 +485,32 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const addEvent = useCallback(
     async (input: NewEventInput) => {
       if (!me) return;
-      const { error } = await supabase.from('events').insert({
-        member_id: me.id,
+      const base = {
         title: input.title.trim(),
         start_at: input.startAt,
         end_at: input.endAt || null,
         location: (input.location ?? '').trim(),
         kind: input.kind ?? 'meeting',
-      });
+      };
+      const rows = input.team
+        ? [{ ...base, member_id: null as string | null }]
+        : input.memberIds && input.memberIds.length > 0
+          ? input.memberIds.map((id) => ({ ...base, member_id: id }))
+          : [{ ...base, member_id: me.id }];
+      const { error } = await supabase.from('events').insert(rows);
       if (error) return fail(error, 'Etkinlik eklenemedi.');
-      await addActivity(`"${input.title.trim()}" etkinliğini ajandasına ekledi`);
-      toast('Ajandaya eklendi.');
+      if (input.team) {
+        await addActivity(`"${base.title}" etkinliğini tüm ekip için planladı`);
+        toast('Ekip planı ajandaya eklendi.');
+      } else if (rows.length > 1) {
+        await addActivity(
+          `"${base.title}" etkinliğini ${rows.length} üye için planladı`,
+        );
+        toast(`${rows.length} üyeye plan eklendi.`);
+      } else {
+        await addActivity(`"${base.title}" etkinliğini ajandasına ekledi`);
+        toast('Ajandaya eklendi.');
+      }
       await refreshRef.current();
     },
     [me, fail, addActivity, toast],
