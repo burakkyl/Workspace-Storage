@@ -83,7 +83,10 @@ export function EntryForm() {
   const initialCode = searchParams.get('code')?.trim().toUpperCase() ?? '';
   const { loading, session, me, signUp, signOut, toast } = useWorkspace();
 
-  const [mode, setMode] = useState<'loading' | 'open' | 'join'>('loading');
+  const [roomOpen, setRoomOpen] = useState<boolean | null>(null);
+  const [tab, setTab] = useState<'open' | 'join'>(
+    initialCode ? 'join' : 'open',
+  );
   const [code, setCode] = useState(initialCode);
   const [name, setName] = useState('');
   const [roleHint, setRoleHint] = useState<string | null>(null);
@@ -115,12 +118,14 @@ export function EntryForm() {
       }
       const { data } = await supabase.rpc('room_status');
       if (!alive) return;
-      setMode(data && (data as RoomStatus).has_members ? 'join' : 'open');
+      const has = Boolean(data && (data as RoomStatus).has_members);
+      setRoomOpen(has);
+      if (!initialCode) setTab(has ? 'join' : 'open');
     })();
     return () => {
       alive = false;
     };
-  }, []);
+  }, [initialCode]);
 
   // Girişli ve profilli ise doğrudan uygulamaya git
   // (oda açma akışı sırasında onay paneli gösterileceği için bu yönlendirme ertelenir)
@@ -132,7 +137,9 @@ export function EntryForm() {
 
   // Kod yazılınca rol ipucu
   useEffect(() => {
-    if (mode !== 'join' || code.trim().length < 4) {
+    const codeVisible =
+      tab === 'join' || (tab === 'open' && Boolean(roomOpen));
+    if (!codeVisible || code.trim().length < 4) {
       setRoleHint(null);
       return;
     }
@@ -150,8 +157,8 @@ export function EntryForm() {
           : 'Bu kod geçersiz veya kullanılmış',
       );
     }, 350);
-    return () => clearTimeout(t);
-  }, [code, mode]);
+      return () => clearTimeout(t);
+    }, [code, tab, roomOpen]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,22 +171,40 @@ export function EntryForm() {
 
       const creds = randomCreds();
 
-      if (mode === 'join') {
+      const codeTab = tab === 'join' || (tab === 'open' && Boolean(roomOpen));
+      if (codeTab) {
         const c = code.trim().toUpperCase();
+        const isMgrReentry = tab === 'open';
         if (!c) {
-          setError('Katılım kodunu girin.');
+          setError(
+            isMgrReentry
+              ? 'Yönetici kurtarma kodunu girin.'
+              : 'Katılım kodunu girin.',
+          );
           return;
         }
         const { data: chk } = await supabase.rpc('check_invite_code', {
           p_code: c,
         });
-        if (!(chk as CodeCheck | null)?.valid) {
+        const d = chk as CodeCheck | null;
+        if (!d?.valid) {
           setError('Bu kod geçersiz, kullanılmış veya süresi dolmuş.');
           return;
+        }
+        if (isMgrReentry) {
+          // "Odayı aç" sekmesi yalnız yönetici kodu kabul eder
+          if (d.role !== 'Yönetici' && d.note !== 'Yönetici kurtarma kodu') {
+            setError(
+              'Bu kod yönetici girişi için değil — “Kodla gir” sekmesini kullanın.',
+            );
+            return;
+          }
+          openingRef.current = true;
         }
         const err = await signUp(creds.email, creds.password, name, c);
         if (err) {
           setError(err);
+          openingRef.current = false;
           return;
         }
         localStorage.setItem(DEVICE_KEY, JSON.stringify(creds));
@@ -187,10 +212,20 @@ export function EntryForm() {
         if (!ok) {
           localStorage.removeItem(DEVICE_KEY);
           await signOut();
+          openingRef.current = false;
           setError('Katılım tamamlanamadı. Lütfen tekrar deneyin.');
           return;
         }
-        router.replace('/app');
+        if (isMgrReentry) {
+          // Kurtarma kodu yenilensin — yeni cihaz girişleri için
+          const { data: ud } = await supabase.auth.getUser();
+          const uid = ud.user?.id;
+          const fresh = uid ? await mintRecoveryCode(uid) : null;
+          setRecoveryCode(fresh);
+          setOpened(true);
+        } else {
+          router.replace('/app');
+        }
       } else {
         // ---- ODAYI AÇ ----
         openingRef.current = true;
@@ -241,12 +276,22 @@ export function EntryForm() {
           <PartyPopper size={26} />
         </span>
         <h3 className="mt-4 text-lg font-extrabold text-slate-900">
-          Oda açıldı, hoş geldin!
+          {roomOpen ? 'Yönetici girişi tamam!' : 'Oda açıldı, hoş geldin!'}
         </h3>
         <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-slate-500">
-          Şimdi projelerini oluşturabilirsin. Ekip üyeleri{" "}
-          <strong>katılım koduyla</strong> girer — kodu ana sayfadan üretip
-          onlara verirsin.
+          {roomOpen ? (
+            recoveryCode ? (
+              'Kurtarma kodun yenilendi — eskisi artık geçersiz, yenisini kaydet.'
+            ) : (
+              'Oturumun açıldı. Kurtarma kodu üretilemedi — Yönetim → Davetler’den yeni bir tane al.'
+            )
+          ) : (
+            <>
+              Şimdi projelerini oluşturabilirsin. Ekip üyeleri{' '}
+              <strong>katılım koduyla</strong> girer — kodu ana sayfadan
+              üretip onlara verirsin.
+            </>
+          )}
         </p>
 
         {recoveryCode ? (
@@ -296,7 +341,7 @@ export function EntryForm() {
     );
   }
 
-  if (mode === 'loading') {
+  if (roomOpen === null) {
     return (
       <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
         <Spinner label="Oda durumu kontrol ediliyor…" />
@@ -304,24 +349,62 @@ export function EntryForm() {
     );
   }
 
+  const codeVisible = tab === 'join' || (tab === 'open' && roomOpen);
+
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl">
-      {mode === 'open' ? (
-        <div className="flex items-center gap-2.5">
+      {/* her iki seçenek de hep görünür */}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setTab('open');
+            setError(null);
+          }}
+          className={cn(
+            'flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm transition',
+            tab === 'open'
+              ? 'bg-white font-bold text-indigo-700 shadow-sm'
+              : 'font-semibold text-slate-500 hover:text-slate-700',
+          )}
+        >
+          <DoorOpen size={15} /> Odayı aç
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab('join');
+            setError(null);
+          }}
+          className={cn(
+            'flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm transition',
+            tab === 'join'
+              ? 'bg-white font-bold text-indigo-700 shadow-sm'
+              : 'font-semibold text-slate-500 hover:text-slate-700',
+          )}
+        >
+          <KeyRound size={15} /> Kodla gir
+        </button>
+      </div>
+
+      {tab === 'open' ? (
+        <div className="mt-4 flex items-center gap-2.5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
             <DoorOpen size={20} />
           </span>
           <div>
             <h3 className="text-base font-extrabold text-slate-900">
-              Odayı aç
+              {roomOpen ? 'Yönetici girişi' : 'Odayı aç'}
             </h3>
             <p className="text-xs text-slate-500">
-              İlk yönetici sensin — sadece adını yaz.
+              {roomOpen
+                ? 'Oda zaten açık — kurtarma kodunla yönetici olarak gir.'
+                : 'İlk yönetici sensin — sadece adını yaz.'}
             </p>
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2.5">
+        <div className="mt-4 flex items-center gap-2.5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
             <KeyRound size={20} />
           </span>
@@ -330,15 +413,19 @@ export function EntryForm() {
               Kodla gir
             </h3>
             <p className="text-xs text-slate-500">
-              Yöneticinin verdiği katılım kodunu ve adını yaz.
+              {roomOpen
+                ? 'Yöneticinin verdiği katılım kodunu ve adını yaz.'
+                : 'Oda henüz açılmadı — önce “Odayı aç” ile başlayın.'}
             </p>
           </div>
         </div>
       )}
 
       <form onSubmit={submit} className="mt-5 space-y-4">
-        {mode === 'join' ? (
-          <Field label="Katılım kodu">
+        {codeVisible ? (
+          <Field
+            label={tab === 'open' ? 'Yönetici kurtarma kodu' : 'Katılım kodu'}
+          >
             <input
               className={cn(
                 inputCls,
@@ -354,7 +441,7 @@ export function EntryForm() {
             />
           </Field>
         ) : null}
-        {mode === 'join' && roleHint ? (
+        {codeVisible && roleHint ? (
           <p
             className={cn(
               'text-center text-xs font-bold',
@@ -373,7 +460,7 @@ export function EntryForm() {
             placeholder="Adınız Soyadınız"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            autoFocus={Boolean(initialCode) || mode === 'open'}
+            autoFocus={Boolean(initialCode) || (tab === 'open' && !roomOpen)}
             autoComplete="name"
           />
         </Field>
@@ -389,8 +476,10 @@ export function EntryForm() {
         >
           {busy
             ? 'Giriliyor…'
-            : mode === 'open'
-              ? 'Odayı aç'
+            : tab === 'open'
+              ? roomOpen
+                ? 'Yönetici olarak gir'
+                : 'Odayı aç'
               : 'Gir ve başla'}
           {!busy ? <ArrowRight size={16} /> : null}
         </button>
