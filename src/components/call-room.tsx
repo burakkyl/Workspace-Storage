@@ -1,7 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, PhoneOff, Users, Video, VideoOff } from 'lucide-react';
+import {
+  Mic,
+  MicOff,
+  MonitorUp,
+  PhoneOff,
+  ScreenShareOff,
+  Users,
+  Video,
+  VideoOff,
+} from 'lucide-react';
 import { useWorkspace } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
@@ -20,9 +29,32 @@ type Signal =
 
 type RemoteRow = { id: string; stream: MediaStream; name: string; color: string };
 
+/**
+ * ICE yapılandırması.
+ *
+ * Yalnızca STUN ile simetrik NAT / kurumsal ağ arkasındaki iki istemci
+ * birbirine bağlanamaz. TURN sunucusu ortam değişkenleriyle verilebilir:
+ *   NEXT_PUBLIC_TURN_URL=turn:turn.example.com:3478
+ *   NEXT_PUBLIC_TURN_USERNAME=...
+ *   NEXT_PUBLIC_TURN_CREDENTIAL=...
+ */
 const ICE_CONFIG: RTCConfiguration = {
-  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    ...(process.env.NEXT_PUBLIC_TURN_URL
+      ? [
+          {
+            urls: process.env.NEXT_PUBLIC_TURN_URL,
+            username: process.env.NEXT_PUBLIC_TURN_USERNAME,
+            credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
+          },
+        ]
+      : []),
+  ],
 };
+
+/** Ekran paylaşımı izlerini ayırt etmek için kimlik kümesi. */
+const screenTracks = new WeakSet<MediaStreamTrack>();
 
 function randomPeerId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -56,6 +88,11 @@ export function CallRoom({
   const [camOn, setCamOn] = useState(true);
   const [localReady, setLocalReady] = useState(false);
   const [status, setStatus] = useState('Bağlanıyor…');
+  const [sharing, setSharing] = useState(false);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const screenVideoRef = useRef<HTMLVideoElement>(null);
+  /** Sinyal gönderme kısayolu (kanal kurulunca atanır) — ekran paylaşımı da kullanır. */
+  const sendRef = useRef<(payload: Signal) => void>(() => undefined);
 
   // toplantı canlılığını koru (30 sn'de bir ping)
   useEffect(() => {
@@ -84,6 +121,7 @@ export function CallRoom({
     const send = (payload: Signal) => {
       void channel.send({ type: 'broadcast', event: 'signal', payload });
     };
+    sendRef.current = send;
 
     const closePeer = (id: string) => {
       const pc = pcsRef.current.get(id);
@@ -278,6 +316,8 @@ export function CallRoom({
       for (const id of [...pcsRef.current.keys()]) closePeer(id);
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
       localStreamRef.current = null;
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
       if (channelRef.current) {
         void supabase.removeChannel(channelRef.current);
         channelRef.current = null;
@@ -299,6 +339,75 @@ export function CallRoom({
     // yerel video elementi goruntuyu kapaliyken donmeyebilir — kapat/ac
     if (localVideoRef.current && localStreamRef.current) {
       localVideoRef.current.srcObject = localStreamRef.current;
+    }
+  };
+
+  /** Tüm eşlere ekran akışını ekler/çıkarır (renegotiation ile). */
+  const applyScreenTracks = async (stream: MediaStream | null) => {
+    for (const [peerId, pc] of pcsRef.current) {
+      const senders = pc.getSenders().filter((sn) => sn.track?.kind === 'video');
+      // Kamera izini koruyup ekran izini ayrı sender olarak ekle
+      const screenTrack = stream?.getVideoTracks()[0] ?? null;
+      const existing = senders.find(
+        (sn) => sn.track && screenTracks.has(sn.track as MediaStreamTrack),
+      );
+
+      if (screenTrack && !existing) {
+        pc.addTrack(screenTrack, stream!);
+      } else if (!screenTrack && existing) {
+        pc.removeTrack(existing);
+      }
+
+      // Yeniden teklif (offer) — küçük kimlikli taraf başlatır
+      if (peerIdRef.current < peerId) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        sendRef.current({
+          type: 'offer',
+          from: peerIdRef.current,
+          to: peerId,
+          sdp: offer.sdp ?? '',
+        });
+      }
+    }
+  };
+
+  const toggleScreen = async () => {
+    if (sharing) {
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
+      setSharing(false);
+      if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
+      void channelRef.current?.send({
+        type: 'broadcast',
+        event: 'screen',
+        payload: { from: peerIdRef.current, on: false },
+      });
+      await applyScreenTracks(null);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      });
+      // Ekran izlerini işaretle (ayırt edilebilsin) — etiket salt okunur,
+      // bu yüzden kimlik kümesi kullanıyoruz.
+      stream.getVideoTracks().forEach((t) => {
+        screenTracks.add(t);
+        t.onended = () => void toggleScreen();
+      });
+      screenStreamRef.current = stream;
+      setSharing(true);
+      if (screenVideoRef.current) screenVideoRef.current.srcObject = stream;
+      void channelRef.current?.send({
+        type: 'broadcast',
+        event: 'screen',
+        payload: { from: peerIdRef.current, on: true },
+      });
+      await applyScreenTracks(stream);
+    } catch {
+      toast('Ekran paylaşımı başlatılamadı (izin verilmedi olabilir).', 'error');
     }
   };
 
@@ -365,6 +474,22 @@ export function CallRoom({
             </span>
           </div>
 
+          {/* ekran paylaşımı önizlemesi */}
+          {sharing ? (
+            <div className="relative col-span-full aspect-video overflow-hidden rounded-2xl bg-ink ring-2 ring-emerald-400/50">
+              <video
+                ref={screenVideoRef}
+                autoPlay
+                playsInline
+                muted
+                className="h-full w-full object-contain"
+              />
+              <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-lg bg-black/55 px-2 py-1 text-[11px] font-bold text-white backdrop-blur">
+                <MonitorUp size={12} /> Ekranını paylaşıyorsun
+              </span>
+            </div>
+          ) : null}
+
           {/* uzak */}
           {remotes.map((r) => (
             <div
@@ -424,6 +549,19 @@ export function CallRoom({
           aria-label={camOn ? 'Kamerayı kapat' : 'Kamerayı aç'}
         >
           {camOn ? <Video size={20} /> : <VideoOff size={20} />}
+        </button>
+        <button
+          onClick={() => void toggleScreen()}
+          className={cn(
+            'flex h-12 w-12 items-center justify-center rounded-full transition',
+            sharing
+              ? 'bg-emerald-500 text-white hover:bg-emerald-400'
+              : 'bg-white/10 text-white hover:bg-white/20',
+          )}
+          aria-label={sharing ? 'Ekran paylaşımını durdur' : 'Ekranını paylaş'}
+          title={sharing ? 'Ekran paylaşımını durdur' : 'Ekranını paylaş'}
+        >
+          {sharing ? <ScreenShareOff size={20} /> : <MonitorUp size={20} />}
         </button>
         <button
           onClick={() => void leave()}

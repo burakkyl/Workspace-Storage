@@ -19,6 +19,12 @@ diğer rollere bu belgeler **kilitli** görünür.
 | 🔒 Rollere özel belgeler | Belge → “Erişim” → yalnızca seçilen roller görebilir. Diğer roller belgeyi **hiç görmez**; satır, dosya adı ve içerik RLS ile sunucuda korunur |
 | ✅ İşler | Görev atama, öncelik, son tarih, bekliyor/devam/tamamlandı durumları |
 | 📅 Ajanda | Kişisel ve takım etkinlikleri, gün bazlı görüntüleme |
+| 🔎 Global arama | ⌘K / Ctrl+K: proje, belge, görev, kişi ve mesajlarda tek yerden arama |
+| 💬 Mesajlar | Genel duyuru + birebir sohbet, dosya eki, "görüldü" işareti ve "yazıyor…" |
+| 🗂️ Kanban | İşleri sütunlar arasında sürükleyip bırakarak durum değiştir |
+| 🧺 Çöp kutusu | Silinen belgeler 30 gün geri alınabilir, sonra kalıcı silinir |
+| 📴 Çevrimdışı | Bağlantı yokken görev/mesaj kuyruğa alınır, çevrimiçi olunca gönderilir |
+| 🖥️ Ekran paylaşımı | Canlı toplantıda ekranını paylaş; TURN destekli (ortam değişkenleriyle) |
 | 📱 PWA | Web, iOS ve Android’de tam ekran, ana ekrana kurulabilir |
 
 ## Teknoloji
@@ -47,8 +53,19 @@ diğer rollere bu belgeler **kilitli** görünür.
 
 ```text
 001_document_privacy_and_limits.sql  → belge gizliliği, 25 MB / MIME limiti, indeksler
-002_...                              → (yeni migration'lar buraya eklenir)
+002_messages_attachments_trash.sql   → mesaj ekleri, okundu bilgisi, çöp kutusu
+003_...                              → (yeni migration'lar buraya eklenir)
 ```
+
+### Çevrimdışı, arama ve toplantı notları
+
+- **Arama** istemci tarafında çalışır (ekrandaki veriler üzerinde, sunucuya istek
+  atmaz); belge sonuçları izin kurallarına göre süzülür.
+- **Çevrimdışı kuyruk** IndexedDB'de tutulur (`src/lib/offline-queue.ts`);
+  çevrimiçi olunca otomatik boşaltılır, üstteki bant durumu gösterir.
+- **TURN**: simetrik NAT arkasındaki istemciler için
+  `NEXT_PUBLIC_TURN_URL`, `NEXT_PUBLIC_TURN_USERNAME`, `NEXT_PUBLIC_TURN_CREDENTIAL`
+  ortam değişkenlerini tanımlayın (ör. kendi coturn sunucunuz).
 
 Migration'lar idempotenttir; tekrar çalıştırmak zarar vermez.
 

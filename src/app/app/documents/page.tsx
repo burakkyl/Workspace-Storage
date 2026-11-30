@@ -1,5 +1,6 @@
 'use client';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   FileText,
   Plus,
@@ -37,12 +38,17 @@ export default function DocumentsPage() {
     setDocumentRoles,
     setDocumentProject,
     deleteDocument,
+    trashDocument,
+    restoreDocument,
     projects,
+    toast,
   } = useWorkspace();
 
   const [query, setQuery] = useState('');
   const [viewDoc, setViewDoc] = useState<DocMeta | null>(null);
   const [manageDoc, setManageDoc] = useState<DocMeta | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<DocMeta | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteForm, setNoteForm] = useState({ name: '', content: '' });
   const [noteRoles, setNoteRoles] = useState<string[]>([]);
@@ -55,6 +61,15 @@ export default function DocumentsPage() {
   const [noteProject, setNoteProject] = useState<string>('');
   const [manageProject, setManageProject] = useState<string>('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const searchParams = useSearchParams();
+
+  // Komut paleti / paylaşılan bağlantı: /app/documents?doc=<id>
+  useEffect(() => {
+    const id = searchParams.get('doc');
+    if (!id) return;
+    const hit = documents.find((d) => d.id === id);
+    if (hit && canViewDoc(hit, me, myRole)) setViewDoc(hit);
+  }, [searchParams, documents, me, myRole]);
 
   const roleById = useMemo(
     () => Object.fromEntries(roles.map((r) => [r.id, r])),
@@ -63,9 +78,19 @@ export default function DocumentsPage() {
 
   // Sunucu (RLS) erişilemeyen belgeleri zaten döndürmez; yine de istemci
   // tarafında süzüyoruz — eski/önbellekli kayıtlarda kilitli kart görünmesin.
-  const visibleDocs = useMemo(
+  const accessibleDocs = useMemo(
     () => documents.filter((d) => canViewDoc(d, me, myRole)),
     [documents, me, myRole],
+  );
+
+  const trashedDocs = useMemo(
+    () => accessibleDocs.filter((d) => Boolean(d.trashed_at)),
+    [accessibleDocs],
+  );
+
+  const visibleDocs = useMemo(
+    () => accessibleDocs.filter((d) => !d.trashed_at),
+    [accessibleDocs],
   );
 
   const filtered = useMemo(() => {
@@ -198,7 +223,7 @@ export default function DocumentsPage() {
                 : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
             )}
           >
-            Tümü ({documents.length})
+            Tümü ({visibleDocs.length})
           </button>
           <button
             onClick={() => setProjectFilter('general')}
@@ -209,7 +234,7 @@ export default function DocumentsPage() {
                 : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
             )}
           >
-            Genel ({documents.filter((d) => !d.project_id).length})
+            Genel ({visibleDocs.filter((d) => !d.project_id).length})
           </button>
           {projects.map((p) => (
             <button
@@ -226,9 +251,21 @@ export default function DocumentsPage() {
                 className="h-2 w-2 rounded-full"
                 style={{ background: p.color }}
               />
-              {p.name} ({documents.filter((d) => d.project_id === p.id).length})
+              {p.name} ({visibleDocs.filter((d) => d.project_id === p.id).length})
             </button>
           ))}
+          <button
+            onClick={() => setTrashOpen(true)}
+            disabled={trashedDocs.length === 0}
+            className={cn(
+              'ml-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-40',
+              trashedDocs.length > 0
+                ? 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                : 'border-slate-200 bg-white text-slate-400',
+            )}
+          >
+            <Trash2 size={13} /> Çöp kutusu ({trashedDocs.length})
+          </button>
         </div>
       </div>
 
@@ -439,17 +476,93 @@ export default function DocumentsPage() {
               <button
                 className={cn(btnGhost, 'text-rose-600')}
                 onClick={async () => {
-                  if (
-                    !window.confirm(
-                      'Bu belge silinecek. Emin misiniz? Bu işlem geri alınamaz.',
-                    )
-                  )
-                    return;
-                  await deleteDocument(manageDoc);
+                  await trashDocument(manageDoc);
                   setManageDoc(null);
+                  toast('Belge çöp kutusuna taşındı (30 gün geri alınabilir).');
                 }}
               >
-                <Trash2 size={15} /> Sil
+                <Trash2 size={15} /> Çöp kutusuna taşı
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      {/* çöp kutusu */}
+      <Modal open={trashOpen} onClose={() => setTrashOpen(false)} title="Çöp kutusu">
+        <div className="space-y-3">
+          <p className="text-xs leading-relaxed text-muted">
+            Silinen belgeler 30 gün burada bekler. Bu süre içinde geri
+            getirebilirsin; sonrasında kalıcı olarak silinir.
+          </p>
+          {trashedDocs.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3.5 py-6 text-center text-xs text-muted">
+              Çöp kutusu boş.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {trashedDocs.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                    <FileText size={15} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-ink">{d.name}</span>
+                    <span className="block text-[11px] text-muted">
+                      {d.trashed_at
+                        ? `Silindi: ${formatDay(d.trashed_at)}`
+                        : 'Çöp kutusunda'}
+                    </span>
+                  </span>
+                  <button
+                    onClick={() => void restoreDocument(d)}
+                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    Geri getir
+                  </button>
+                  <button
+                    onClick={() => setConfirmDelete(d)}
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-bold text-rose-600 transition hover:bg-rose-50"
+                  >
+                    Kalıcı sil
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Modal>
+
+      {/* kalıcı silme onayı */}
+      <Modal
+        open={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title="Kalıcı olarak silinsin mi?"
+      >
+        {confirmDelete ? (
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-slate-600">
+              <strong className="font-bold">{confirmDelete.name}</strong> ve dosyası
+              kalıcı olarak silinecek. Bu işlem geri alınamaz.
+            </p>
+            <div className="flex gap-2">
+              <button
+                className={cn(btnPrimary, 'flex-1')}
+                onClick={async () => {
+                  await deleteDocument(confirmDelete);
+                  setConfirmDelete(null);
+                }}
+              >
+                Evet, kalıcı sil
+              </button>
+              <button
+                className={btnGhost}
+                onClick={() => setConfirmDelete(null)}
+              >
+                Vazgeç
               </button>
             </div>
           </div>

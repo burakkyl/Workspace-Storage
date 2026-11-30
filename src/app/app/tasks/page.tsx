@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
 import {
   Avatar,
@@ -51,6 +52,7 @@ function TasksInner() {
     createTask,
     setTaskStatus,
     deleteTask,
+    toast,
   } = useWorkspace();
 
   const [filter, setFilter] = useState<FilterKey>('mine');
@@ -63,6 +65,18 @@ function TasksInner() {
     dueDate: '',
   });
   const [busy, setBusy] = useState(false);
+  // Kanban sürükle-bırak
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<TaskStatus | null>(null);
+  const searchParams = useSearchParams();
+  const highlightId = searchParams.get('task');
+  const highlightRef = useRef<HTMLDivElement | null>(null);
+
+  // Komut paletinden gelen görev: ilgili kartı görünür alana kaydır
+  useEffect(() => {
+    if (!highlightId) return;
+    highlightRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [highlightId, tasks]);
 
   const roleById = useMemo(
     () => Object.fromEntries(roles.map((r) => [r.id, r])),
@@ -70,6 +84,9 @@ function TasksInner() {
   );
 
   const canAssignOthers = !!myRole?.is_admin;
+
+  const canMove = (t: { assignee_id: string; created_by: string | null }) =>
+    t.assignee_id === me?.id || t.created_by === me?.id || !!myRole?.is_admin;
 
   const filtered = useMemo(() => {
     if (filter === 'mine') return tasks.filter((t) => t.assignee_id === me?.id);
@@ -164,7 +181,34 @@ function TasksInner() {
         {columns.map((col) => {
           const items = byStatus(col.key);
           return (
-            <section key={col.key} className="flex flex-col">
+            <section
+              key={col.key}
+              onDragOver={(e) => {
+                if (!draggingId) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                setDropTarget(col.key);
+              }}
+              onDragLeave={() => setDropTarget((c) => (c === col.key ? null : c))}
+              onDrop={(e) => {
+                e.preventDefault();
+                const id = e.dataTransfer.getData('text/plain') || draggingId;
+                setDropTarget(null);
+                setDraggingId(null);
+                if (!id) return;
+                const task = tasks.find((t) => t.id === id);
+                if (!task || task.status === col.key) return;
+                if (!canMove(task)) {
+                  toast('Bu görevi taşıma yetkin yok.', 'error');
+                  return;
+                }
+                void setTaskStatus(id, col.key);
+              }}
+              className={cn(
+                'flex flex-col rounded-2xl transition',
+                dropTarget === col.key && 'bg-slate-100/70 ring-2 ring-brand/20',
+              )}
+            >
               <div className="mb-3 flex items-center gap-2 px-1">
                 <span className={cn('h-2.5 w-2.5 rounded-full', col.tint)} />
                 <h2 className="text-sm font-extrabold text-slate-700">{col.label}</h2>
@@ -187,8 +231,30 @@ function TasksInner() {
                       !!myRole?.is_admin;
                     const overdue =
                       t.due_date && new Date(t.due_date) < new Date() && t.status !== 'done';
+                    const isHit = t.id === highlightId;
                     return (
-                      <article key={t.id} className={cn(cardCls, 'p-4 transition hover:shadow-md')}>
+                      <article
+                        key={t.id}
+                        ref={isHit ? highlightRef : undefined}
+                        draggable={canChange}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/plain', t.id);
+                          e.dataTransfer.effectAllowed = 'move';
+                          setDraggingId(t.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggingId(null);
+                          setDropTarget(null);
+                        }}
+                        title={canChange ? 'Sürükleyip başka sütuna bırak' : undefined}
+                        className={cn(
+                          cardCls,
+                          'p-4 transition hover:shadow-md',
+                          canChange && 'cursor-grab active:cursor-grabbing',
+                          draggingId === t.id && 'opacity-50',
+                          isHit && 'ring-2 ring-brand/40',
+                        )}
+                      >
                         <p
                           className={cn(
                             'text-sm font-bold leading-snug',

@@ -27,6 +27,7 @@ import {
   type GMailLine,
 } from '@/lib/integrations/google';
 import { genericTest, type GenericCreds } from '@/lib/integrations/generic';
+import { credsAs, type Creds } from '@/lib/integrations/store';
 import { ErrBox, ListRow, MiniBtn, TokenCard } from './card';
 import { cn } from '@/lib/utils';
 import { useWorkspace } from '@/lib/store';
@@ -353,7 +354,9 @@ export function EInvoiceCard() {
         { key: 'path', label: 'Test yolu', placeholder: '/invoices veya /v1/faturalar' },
       ]}
       test={async (c) => {
-        const res = await genericTest(c as unknown as GenericCreds);
+        const gc = credsAs<GenericCreds>(c, ['baseUrl', 'apiKey']);
+        if (!gc) throw new Error('API adresi ve anahtarı gerekli.');
+        const res = await genericTest(gc);
         if (!res.ok) {
           throw new Error(
             `HTTP ${res.status} — adres, yol veya anahtarı kontrol et.`,
@@ -370,12 +373,12 @@ export function EInvoiceCard() {
         </span>
       }
     >
-      {({ creds }) => <GenericResultPanel creds={creds as unknown as GenericCreds} />}
+      {({ creds }) => <GenericResultPanel creds={creds} />}
     </TokenCard>
   );
 }
 
-function GenericResultPanel({ creds }: { creds: GenericCreds }) {
+function GenericResultPanel({ creds }: { creds: Creds }) {
   const [result, setResult] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -384,7 +387,13 @@ function GenericResultPanel({ creds }: { creds: GenericCreds }) {
     setLoading(true);
     setError('');
     try {
-      const res = await genericTest(creds);
+      const gc = credsAs<GenericCreds>(creds, ['baseUrl', 'apiKey']);
+      if (!gc) {
+        setError('API adresi ve anahtarı eksik.');
+        setLoading(false);
+        return;
+      }
+      const res = await genericTest(gc);
       setResult(
         `HTTP ${res.status}\n\n${res.body || '(boş yanıt)'}`.slice(0, 4000),
       );

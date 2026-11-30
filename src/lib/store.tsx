@@ -18,6 +18,7 @@ import type {
   Invitation,
   Meeting,
   Message,
+  MessageRead,
   Profile,
   Project,
   Role,
@@ -28,6 +29,7 @@ import type {
 } from './types';
 import { colorFor, randomInviteCode, supabaseErrorMessage } from './utils';
 import { resolveMimeType, safeFileName, validateUpload } from './upload';
+import { enqueue, newOpId } from './offline-queue';
 
 type ToastItem = { id: number; message: string; kind: 'ok' | 'error' };
 
@@ -67,9 +69,13 @@ type WorkspaceContextValue = {
   events: AgendaEvent[];
   documents: DocMeta[];
   bodies: Record<string, DocBody>;
+  /** Belge gövdesini gerektiğinde getirir (önbelleğe alır). */
+  ensureDocBody: (docId: string) => Promise<DocBody | null>;
   invitations: Invitation[];
   projects: Project[];
   messages: Message[];
+  /** Yazışma bazlı okundu işaretleri (sunucu). */
+  messageReads: MessageRead[];
   meetings: Meeting[];
   online: string[];
   toasts: ToastItem[];
@@ -107,6 +113,11 @@ type WorkspaceContextValue = {
     allowedRoleIds: string[],
     projectId?: string | null,
   ) => Promise<boolean>;
+  /** Çöp kutusuna taşır (30 gün geri alınabilir). */
+  trashDocument: (doc: DocMeta) => Promise<void>;
+  /** Çöp kutusundan geri getirir. */
+  restoreDocument: (doc: DocMeta) => Promise<void>;
+  /** Kalıcı siler — geri alınamaz. */
   deleteDocument: (doc: DocMeta) => Promise<void>;
   setDocumentRoles: (docId: string, roleIds: string[]) => Promise<void>;
   setDocumentProject: (docId: string, projectId: string | null) => Promise<void>;
@@ -124,7 +135,10 @@ type WorkspaceContextValue = {
   sendMessage: (
     recipientId: string | null,
     body: string,
+    attachmentDocId?: string | null,
   ) => Promise<boolean>;
+  /** Yazışmayı okundu olarak işaretler (sunucu tarafı). */
+  markThreadRead: (peerId: string | null) => Promise<void>;
   startMeeting: (title: string) => Promise<string | null>;
   endMeeting: (id: string) => Promise<void>;
   pingMeeting: (id: string) => Promise<void>;
@@ -158,9 +172,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [events, setEvents] = useState<AgendaEvent[]>([]);
   const [documents, setDocuments] = useState<DocMeta[]>([]);
   const [bodies, setBodies] = useState<Record<string, DocBody>>({});
+  const bodiesRef = useRef<Record<string, DocBody>>({});
+  bodiesRef.current = bodies;
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [messageReads, setMessageReads] = useState<MessageRead[]>([]);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [online, setOnline] = useState<string[]>([]);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -190,6 +207,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       pj,
       msg,
       mtg,
+      reads,
     ] = await Promise.all([
       supabase.from('roles').select('*').order('created_at'),
       supabase.from('profiles').select('*').order('created_at'),
@@ -201,11 +219,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         .order('created_at', { ascending: false })
         .limit(600),
       supabase.from('events').select('*').order('start_at'),
+      // Çöp kutusundakiler ayrı sekmeye gitsin diye dahil; gövde getirilmez.
       supabase
         .from('documents')
         .select('*')
         .order('created_at', { ascending: false }),
-      supabase.from('document_bodies').select('*'),
+      // Belge gövdeleri bilinçli olarak çekilmez: büyük içerik listeyi ağırlaştırır.
+      // İçerik `ensureDocBody()` ile açıldığında tek satır olarak gelir.
+      Promise.resolve({ data: [] as DocBody[] }),
       supabase
         .from('invitations')
         .select('*')
@@ -220,6 +241,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         .from('meetings')
         .select('*')
         .order('created_at', { ascending: false }),
+      // Migration 002 öncesinde tablo yoksa hata yutulur (boş liste döner).
+      supabase.from('message_reads').select('*'),
     ]);
 
     if (r.data) setRoles(r.data as Role[]);
@@ -229,15 +252,19 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     if (a.data) setActivities(a.data as Activity[]);
     if (e.data) setEvents(e.data as AgendaEvent[]);
     if (d.data) setDocuments(d.data as DocMeta[]);
+    // Gövdeler artık toplu çekilmiyor; gelen varsa (ileride) önbelleğe eklenir.
     if (b.data) {
-      const map: Record<string, DocBody> = {};
-      for (const row of b.data as DocBody[]) map[row.doc_id] = row;
-      setBodies(map);
+      setBodies((prev) => {
+        const next = { ...prev };
+        for (const row of b.data as DocBody[]) next[row.doc_id] = row;
+        return next;
+      });
     }
     if (inv.data) setInvitations(inv.data as Invitation[]);
     if (pj.data) setProjects(pj.data as Project[]);
     if (msg.data) setMessages(msg.data as Message[]);
     if (mtg.data) setMeetings(mtg.data as Meeting[]);
+    if (reads.data) setMessageReads(reads.data as MessageRead[]);
   }, []);
 
   const refreshRef = useRef(refresh);
@@ -311,6 +338,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       'projects',
       'messages',
       'meetings',
+      'message_reads',
     ] as const;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
@@ -373,7 +401,17 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   // typed as `never` so `return fail(...)` satisfies both void and boolean actions
   const fail = useCallback(
     (error: unknown, fallback: string): never => {
-      toast(supabaseErrorMessage(error) || fallback, 'error');
+      // Ağ hatasında kullanıcıya "çevrimdışı" bilgisini ver; kuyruk bandı
+      // zaten gönderilmeyi bekleyenleri gösterir.
+      const offline =
+        typeof navigator !== 'undefined' &&
+        (!navigator.onLine || /fetch|network|Failed to fetch/i.test(String((error as Error)?.message ?? '')));
+      toast(
+        offline
+          ? 'Bağlantı yok — işlem kuyruğa alınacak, çevrimiçi olunca gönderilecek.'
+          : supabaseErrorMessage(error) || fallback,
+        'error',
+      );
       return undefined as never;
     },
     [toast],
@@ -461,6 +499,22 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         input.assigneeIds && input.assigneeIds.length > 0
           ? input.assigneeIds
           : [input.assigneeId];
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (!me) return false;
+        await enqueue({
+          id: newOpId(),
+          kind: 'task.create',
+          at: Date.now(),
+          payload: {
+            title: input.title.trim(),
+            description: (input.description ?? '').trim(),
+            priority: input.priority ?? 'normal',
+            dueDate: input.dueDate ?? null,
+          },
+        });
+        toast('Çevrimdışısın — görev kuyruğa alındı.');
+        return true;
+      }
       const { error } = await supabase.from('tasks').insert(
         ids.map((aid) => ({
           title: input.title.trim(),
@@ -695,9 +749,65 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     [me, fail, addActivity, toast, projects],
   );
 
+  /**
+   * Belge gövdesini yalnızca gerektiğinde çeker.
+   *
+   * Önce tüm `document_bodies` satırlarını indirmek (yükleme anında) büyük
+   * belgelerde sayfayı ağırlaştırıyordu. Artık içerik açıldığında tek satır
+   * çekilir ve bellekte tutulur.
+   */
+  const ensureDocBody = useCallback(
+    async (docId: string): Promise<DocBody | null> => {
+      const cached = bodiesRef.current[docId];
+      if (cached) return cached;
+      const { data, error } = await supabase
+        .from('document_bodies')
+        .select('doc_id, content, storage_path, updated_at')
+        .eq('doc_id', docId)
+        .maybeSingle();
+      if (error || !data) return null;
+      const body = data as DocBody;
+      setBodies((prev) => ({ ...prev, [docId]: body }));
+      return body;
+    },
+    [],
+  );
+
+  /** Belgeyi çöp kutusuna taşır (30 gün geri alınabilir). */
+  const trashDocument = useCallback(
+    async (doc: DocMeta) => {
+      if (!me) return;
+      const { error } = await supabase
+        .from('documents')
+        .update({ trashed_at: new Date().toISOString(), trashed_by: me.id })
+        .eq('id', doc.id);
+      if (error) return fail(error, 'Belge çöp kutusuna taşınamadı.');
+      await addActivity(`"${doc.name}" belgesini çöp kutusuna taşıdı`);
+      toast('Belge çöp kutusuna taşındı.');
+      await refreshRef.current();
+    },
+    [me, fail, toast, addActivity],
+  );
+
+  /** Çöp kutusundaki belgeyi geri getirir. */
+  const restoreDocument = useCallback(
+    async (doc: DocMeta) => {
+      const { error } = await supabase
+        .from('documents')
+        .update({ trashed_at: null, trashed_by: null })
+        .eq('id', doc.id);
+      if (error) return fail(error, 'Belge geri getirilemedi.');
+      toast('Belge geri getirildi.');
+      await refreshRef.current();
+    },
+    [fail, toast],
+  );
+
+  /** Kalıcı silme: storage nesnesi + satır. */
   const deleteDocument = useCallback(
     async (doc: DocMeta) => {
-      const body = bodies[doc.id];
+      // Gövde belleğe alınmamış olabilir; silmeden önce yolu getir.
+      const body = bodies[doc.id] ?? (await ensureDocBody(doc.id));
       if (body?.storage_path) {
         await supabase.storage.from('documents').remove([body.storage_path]);
       }
@@ -706,10 +816,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         .delete()
         .eq('id', doc.id);
       if (error) return fail(error, 'Belge silinemedi.');
-      toast('Belge silindi.');
+      toast('Belge kalıcı olarak silindi.');
       await refreshRef.current();
     },
-    [bodies, fail, toast],
+    [bodies, ensureDocBody, fail, toast],
   );
 
   const setDocumentRoles = useCallback(
@@ -800,19 +910,49 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const sendMessage = useCallback(
-    async (recipientId: string | null, body: string) => {
+    async (recipientId: string | null, body: string, attachmentDocId?: string | null) => {
       const text = body.trim();
       if (!text || !me) return false;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await enqueue({
+          id: newOpId(),
+          kind: 'message.send',
+          at: Date.now(),
+          payload: { recipientId, body: text },
+        });
+        toast('Çevrimdışısın — mesaj kuyruğa alındı.');
+        return true;
+      }
       const { error } = await supabase.from('messages').insert({
         sender_id: me.id,
         recipient_id: recipientId,
         body: text,
+        attachment_doc_id: attachmentDocId ?? null,
       });
       if (error) return fail(error, 'Mesaj gönderilemedi.');
       await refreshRef.current();
       return true;
     },
     [fail, me],
+  );
+
+  const markThreadRead = useCallback(
+    async (peerId: string | null) => {
+      if (!me || !peerId) return;
+      const { error } = await supabase.from('message_reads').upsert(
+        {
+          member_id: me.id,
+          peer_id: peerId,
+          last_read_at: new Date().toISOString(),
+        },
+        { onConflict: 'member_id,peer_id' },
+      );
+      // Tablo henüz oluşturulmadıysa (migration 002) sessizce geç.
+      if (error && !/does not exist|schema cache/i.test(error.message)) {
+        console.warn('[messages] okundu kaydedilemedi:', error.message);
+      }
+    },
+    [me],
   );
 
   const startMeeting = useCallback(
@@ -1007,9 +1147,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     events,
     documents,
     bodies,
+    ensureDocBody,
     invitations,
     projects,
     messages,
+    messageReads,
     meetings,
     online,
     toasts,
@@ -1039,6 +1181,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     deleteProject,
     signedUrl,
     sendMessage,
+    markThreadRead,
+    trashDocument,
+    restoreDocument,
     startMeeting,
     endMeeting,
     pingMeeting,

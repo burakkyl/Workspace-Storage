@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, GitBranch, Plus } from 'lucide-react';
 import { useWorkspace } from '@/lib/store';
-import type { Creds } from '@/lib/integrations/store';
+import { credsAs, type Creds } from '@/lib/integrations/store';
 import {
   ghCreateIssue,
   ghIssues,
@@ -241,7 +241,8 @@ export function GitHubPanel({ creds }: { creds: Creds }) {
 /* ================= JIRA / CONFLUENCE ================= */
 
 export function JiraPanel({ creds }: { creds: Creds }) {
-  const jc = creds as unknown as JiraCreds;
+  // Eksik/boş alan varsa panel "kimlik bilgisi geçersiz" durumuna düşer
+  const jc = credsAs<JiraCreds>(creds, ['site', 'email', 'token'])!;
   const { toast } = useWorkspace();
   const [tab, setTab] = useState<'jira' | 'conf'>('jira');
   const [issues, setIssues] = useState<JiraIssue[]>([]);
@@ -480,7 +481,7 @@ export function JiraPanel({ creds }: { creds: Creds }) {
 /* ================= TRELLO ================= */
 
 export function TrelloPanel({ creds }: { creds: Creds }) {
-  const tc = creds as unknown as TrelloCreds;
+  const tc = credsAs<TrelloCreds>(creds, ['key', 'token'])!;
   const { toast } = useWorkspace();
   const [me, setMe] = useState<{ username: string } | null>(null);
   const [boards, setBoards] = useState<TrelloBoard[]>([]);
@@ -653,7 +654,7 @@ export function TrelloPanel({ creds }: { creds: Creds }) {
 /* ================= ASANA ================= */
 
 export function AsanaPanel({ creds }: { creds: Creds }) {
-  const ac = creds as unknown as AsanaCreds;
+  const ac = credsAs<AsanaCreds>(creds, ['token'])!;
   const { toast } = useWorkspace();
   const [me, setMe] = useState<{ name: string } | null>(null);
   const [projects, setProjects] = useState<AsanaProject[]>([]);
@@ -801,7 +802,7 @@ export function AsanaPanel({ creds }: { creds: Creds }) {
 /* ================= LINEAR ================= */
 
 export function LinearPanel({ creds }: { creds: Creds }) {
-  const lc = creds as unknown as LinearCreds;
+  const lc = credsAs<LinearCreds>(creds, ['key'])!;
   const { toast } = useWorkspace();
   const [me, setMe] = useState<{ name: string } | null>(null);
   const [issues, setIssues] = useState<LinearIssue[]>([]);

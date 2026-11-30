@@ -18,7 +18,7 @@ import {
   GoogleCard,
 } from '@/components/integrations/misc-cards';
 import { MicrosoftCard } from '@/components/microsoft-drive';
-import type { Creds } from '@/lib/integrations/store';
+import { credsAs, type Creds } from '@/lib/integrations/store';
 import { ghTest } from '@/lib/integrations/github';
 import { jiraMe, type JiraCreds } from '@/lib/integrations/jira';
 import { trelloMe, type TrelloCreds } from '@/lib/integrations/trello';
@@ -104,7 +104,9 @@ export default function ConnectionsPage() {
               { key: 'token', label: 'API token', placeholder: '••••••••' },
             ]}
             test={async (c: Creds) => {
-              const me = await jiraMe(c as unknown as JiraCreds);
+              const jc = credsAs<JiraCreds>(c, ['site', 'email', 'token']);
+              if (!jc) throw new Error('Site, e-posta ve API token gerekli.');
+              const me = await jiraMe(jc);
               return `${me.displayName} bağlandı`;
             }}
             help={helpLink(
@@ -126,7 +128,9 @@ export default function ConnectionsPage() {
               { key: 'token', label: 'API Token', placeholder: '••••••••' },
             ]}
             test={async (c: Creds) => {
-              const me = await trelloMe(c as unknown as TrelloCreds);
+              const tc = credsAs<TrelloCreds>(c, ['key', 'token']);
+              if (!tc) throw new Error('API key ve token gerekli.');
+              const me = await trelloMe(tc);
               return `@${me.username} bağlandı`;
             }}
             help={helpLink(
@@ -151,7 +155,9 @@ export default function ConnectionsPage() {
               },
             ]}
             test={async (c: Creds) => {
-              const me = await asanaMe(c as unknown as AsanaCreds);
+              const ac = credsAs<AsanaCreds>(c, ['token']);
+              if (!ac) throw new Error('Personal access token gerekli.');
+              const me = await asanaMe(ac);
               return `${me.name} bağlandı`;
             }}
             help={helpLink(
@@ -176,7 +182,9 @@ export default function ConnectionsPage() {
               },
             ]}
             test={async (c: Creds) => {
-              const me = await linearMe(c as unknown as LinearCreds);
+              const lc = credsAs<LinearCreds>(c, ['key']);
+              if (!lc) throw new Error('Personal API anahtarı gerekli.');
+              const me = await linearMe(lc);
               return `${me.viewer.name} bağlandı`;
             }}
             help={helpLink(

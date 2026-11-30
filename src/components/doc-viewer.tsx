@@ -55,13 +55,19 @@ function isCad(name: string) {
 }
 
 export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void }) {
-  const { bodies, signedUrl, me, myRole, roles, profiles, projects, toast } =
+  const { bodies, ensureDocBody, signedUrl, me, myRole, roles, profiles, projects, toast } =
     useWorkspace();
   const [downloading, setDownloading] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [textBody, setTextBody] = useState<string | null>(null);
   const body = bodies[doc.id];
   const allowed = canViewDoc(doc, me, myRole);
+
+  // Gövde (dosya yolu / not içeriği) yalnızca belge açıldığında çekilir.
+  useEffect(() => {
+    if (!allowed || body) return;
+    void ensureDocBody(doc.id);
+  }, [allowed, body, doc.id, ensureDocBody]);
 
   const previewKind: PreviewKind =
     body?.storage_path && allowed ? detectPreview(doc.name, doc.mime) : 'none';
