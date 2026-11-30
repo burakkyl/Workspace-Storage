@@ -175,25 +175,21 @@ function HomeInner() {
           label="Projeler"
           value={projects.length}
           icon={FolderKanban}
-          tone="indigo"
         />
         <StatTile
           label="Dosyalar"
           value={documents.length}
           icon={FileText}
-          tone="sky"
         />
         <StatTile
           label="Ekip"
           value={profiles.length}
           icon={Users}
-          tone="amber"
         />
         <StatTile
           label="Çevrimiçi"
           value={onlineMembers.length}
           icon={Wifi}
-          tone="emerald"
         />
       </div>
 
@@ -226,7 +222,7 @@ function HomeInner() {
       <Section
         title="Projeler"
         action={
-          <span className="text-xs font-semibold text-slate-400">
+          <span className="text-xs font-semibold text-muted">
             Her projede tüm dosyalar ve kimin yüklediği tek yerde
           </span>
         }
@@ -271,7 +267,7 @@ function HomeInner() {
                         <FolderKanban size={19} strokeWidth={2.25} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-[15px] font-extrabold text-slate-800 group-hover:text-indigo-700">
+                        <h3 className="truncate text-[15px] font-extrabold text-slate-800 group-hover:text-brand">
                           {p.name}
                         </h3>
                         <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
@@ -280,7 +276,7 @@ function HomeInner() {
                       </div>
                       <ArrowRight
                         size={16}
-                        className="mt-1 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500"
+                        className="mt-1 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand"
                       />
                     </div>
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
@@ -304,7 +300,7 @@ function HomeInner() {
                           </span>
                         ) : null}
                       </div>
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-slate-400">
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-muted">
                         <FileText size={12} /> {docs.length} dosya
                         {lastDoc ? (
                           <span className="ml-1 font-medium text-slate-300">
@@ -328,7 +324,7 @@ function HomeInner() {
           action={
             <button
               onClick={() => setInviteOpen(true)}
-              className="text-xs font-bold text-indigo-600 transition hover:text-indigo-500 hover:underline"
+              className="text-xs font-bold text-brand transition hover:text-brand hover:underline"
             >
               + Çalışan davet et
             </button>
@@ -357,7 +353,7 @@ function HomeInner() {
                   href={`/app/m/${p.id}`}
                   className={cn(
                     cardCls,
-                    'flex items-center gap-3 p-3.5 transition hover:border-indigo-300 hover:shadow-md',
+                    'flex items-center gap-3 p-3.5 transition hover:border-brand/40 hover:shadow-md',
                   )}
                 >
                   <Avatar
@@ -370,14 +366,14 @@ function HomeInner() {
                     <p className="truncate text-sm font-extrabold text-slate-800">
                       {p.full_name}
                       {p.id === me?.id ? (
-                        <span className="ml-1.5 text-[10px] font-bold text-indigo-500">
+                        <span className="ml-1.5 text-[10px] font-bold text-brand">
                           SİZ
                         </span>
                       ) : null}
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <RoleBadge role={role} size="sm" />
-                      <span className="text-[10px] font-semibold text-slate-400">
+                      <span className="text-[10px] font-semibold text-muted">
                         {fileCount} dosya · {mine} açık iş
                       </span>
                     </div>
@@ -414,7 +410,7 @@ function HomeInner() {
                         </span>{' '}
                         {a.text}
                       </p>
-                      <p className="mt-0.5 text-[10px] font-semibold text-slate-400">
+                      <p className="mt-0.5 text-[10px] font-semibold text-muted">
                         {relativeTime(a.created_at)}
                       </p>
                     </div>
@@ -438,16 +434,16 @@ function HomeInner() {
       >
         {createdCode ? (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-center">
-              <p className="text-xs font-bold uppercase tracking-wider text-indigo-500">
+            <div className="rounded-2xl border border-brand/15 bg-brand-soft p-4 text-center">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand">
                 Davet kodu
               </p>
-              <p className="mt-1 font-mono text-2xl font-extrabold tracking-[0.2em] text-indigo-700">
+              <p className="mt-1 font-mono text-2xl font-extrabold tracking-[0.2em] text-brand">
                 {createdCode}
               </p>
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-              <Link2 size={15} className="shrink-0 text-slate-400" />
+              <Link2 size={15} className="shrink-0 text-muted" />
               <span className="min-w-0 flex-1 truncate text-xs text-slate-600">
                 {inviteLink}
               </span>
@@ -516,7 +512,7 @@ function HomeInner() {
               <UserPlus size={16} />
               {inviteBusy ? 'Oluşturuluyor…' : 'Davet kodu oluştur'}
             </button>
-            <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+            <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted">
               <CalendarDays size={12} /> Kod tek kullanımlıktır.
             </p>
           </div>

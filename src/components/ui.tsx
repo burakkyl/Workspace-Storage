@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import Link from 'next/link';
 import { X, CheckCircle2, AlertCircle, Inbox } from 'lucide-react';
 import { cn, initials } from '@/lib/utils';
@@ -8,12 +8,12 @@ import { useWorkspace } from '@/lib/store';
 import type { Profile, Role, TaskPriority, TaskStatus } from '@/lib/types';
 
 export const inputCls =
-  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 shadow-sm placeholder:font-normal placeholder:text-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10';
+  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 shadow-sm placeholder:font-normal placeholder:text-muted transition focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10';
 
 export const labelCls = 'mb-1.5 block text-xs font-bold text-slate-600';
 
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-indigo-600/25 transition hover:bg-indigo-500 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-brand/25 transition hover:bg-brand/90 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50';
 
 export const btnGhost =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[.98] disabled:opacity-50';
@@ -37,7 +37,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <p className="text-xs font-bold uppercase tracking-wider text-muted">
             {eyebrow}
           </p>
         ) : null}
@@ -92,31 +92,20 @@ export function StatTile({
   label,
   value,
   icon: Icon,
-  tone = 'indigo',
 }: {
   label: string;
   value: React.ReactNode;
   icon: React.ElementType;
-  tone?: 'indigo' | 'emerald' | 'sky' | 'amber';
+  /** @deprecated Tonlar kaldırıldı; tüm karolar aynı nötr stili kullanır. */
+  tone?: string;
 }) {
-  const tones = {
-    indigo: 'bg-indigo-50 text-indigo-600',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    sky: 'bg-sky-50 text-sky-600',
-    amber: 'bg-amber-50 text-amber-600',
-  } as const;
   return (
     <div className={cn(cardCls, 'flex items-center gap-3.5 p-4')}>
-      <span
-        className={cn(
-          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-          tones[tone],
-        )}
-      >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
         <Icon size={20} strokeWidth={2.25} />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-400">
+        <p className="truncate text-[11px] font-bold uppercase tracking-wider text-muted">
           {label}
         </p>
         <p className="mt-0.5 truncate text-xl font-extrabold tracking-tight text-slate-900">
@@ -130,7 +119,7 @@ export function StatTile({
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-slate-500">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand/20 border-t-brand" />
       {label ? <p className="text-sm">{label}</p> : null}
     </div>
   );
@@ -240,7 +229,7 @@ export function Empty({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-12 text-center">
-      <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
+      <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-muted shadow-sm ring-1 ring-slate-200">
         <Inbox size={20} />
       </span>
       <p className="text-sm font-bold text-slate-700">{title}</p>
@@ -267,27 +256,87 @@ export function Modal({
   children: React.ReactNode;
   wide?: boolean;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const restoreFocusTo = useRef<HTMLElement | null>(null);
+
+  // Escape ile kapat + arka plan kaydırmasını kilitle
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, onClose]);
+
+  // Açılınca odağı panele al, kapanınca geri ver; Tab tuşu panel içinde dönsün
+  useEffect(() => {
+    if (!open) return;
+    restoreFocusTo.current = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    const focusables = () =>
+      Array.from(
+        panel?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((el) => el.offsetParent !== null);
+
+    const first = focusables()[0];
+    if (first) first.focus();
+    else panel?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      restoreFocusTo.current?.focus?.();
+    };
+  }, [open]);
+
   if (!open) return null;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
-      role="dialog"
-      aria-modal="true"
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         className={cn(
-          'max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl animate-in sm:rounded-3xl',
+          'max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl animate-in outline-none sm:rounded-3xl',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
         )}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur">
-          <h2 className="text-base font-bold text-slate-900">{title}</h2>
+          <h2 id={titleId} className="text-base font-bold text-ink">{title}</h2>
           <button
             onClick={onClose}
             aria-label="Kapat"
-            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-full p-1.5 text-muted transition hover:bg-slate-100 hover:text-ink"
           >
             <X size={18} />
           </button>
@@ -311,7 +360,7 @@ export function Field({
     <label className="block">
       <span className={labelCls}>{label}</span>
       {children}
-      {hint ? <span className="mt-1 block text-[11px] text-slate-400">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-[11px] leading-relaxed text-muted">{hint}</span> : null}
     </label>
   );
 }
@@ -320,7 +369,12 @@ export function ToastHost() {
   const { toasts } = useWorkspace();
   if (toasts.length === 0) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[70] flex flex-col items-center gap-2 px-4 md:bottom-6">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+      className="pointer-events-none fixed inset-x-0 bottom-24 z-[70] flex flex-col items-center gap-2 px-4 md:bottom-6"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}
@@ -328,10 +382,14 @@ export function ToastHost() {
             'pointer-events-auto flex max-w-sm items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium shadow-lg ring-1 animate-in',
             t.kind === 'error'
               ? 'bg-rose-600 text-white ring-rose-700'
-              : 'bg-slate-900 text-white ring-slate-800',
+              : 'bg-ink text-white ring-ink',
           )}
         >
-          {t.kind === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
+          {t.kind === 'error' ? (
+            <AlertCircle size={16} aria-hidden />
+          ) : (
+            <CheckCircle2 size={16} aria-hidden />
+          )}
           <span>{t.message}</span>
         </div>
       ))}
@@ -357,7 +415,7 @@ export function MemberLine({
         <span className="block truncate text-sm font-semibold text-slate-800">
           {profile.full_name}
         </span>
-        <span className="block truncate text-[11px] text-slate-400">
+        <span className="block truncate text-[11px] text-muted">
           {role?.name ?? '—'}
         </span>
       </span>

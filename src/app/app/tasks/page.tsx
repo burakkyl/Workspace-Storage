@@ -143,7 +143,7 @@ function TasksInner() {
             className={cn(
               'rounded-full border px-4 py-2 text-xs font-bold transition sm:text-sm',
               filter === f.key
-                ? 'border-indigo-600 bg-indigo-600 text-white'
+                ? 'border-brand bg-brand text-white'
                 : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
             )}
           >
@@ -174,7 +174,7 @@ function TasksInner() {
               </div>
               <div className="space-y-3">
                 {items.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-200 bg-white/50 px-4 py-8 text-center text-xs font-semibold text-slate-400">
+                  <div className="rounded-2xl border border-dashed border-slate-200 bg-white/50 px-4 py-8 text-center text-xs font-semibold text-muted">
                     Görev yok
                   </div>
                 ) : (
@@ -192,7 +192,7 @@ function TasksInner() {
                         <p
                           className={cn(
                             'text-sm font-bold leading-snug',
-                            t.status === 'done' && 'text-slate-400 line-through',
+                            t.status === 'done' && 'text-muted line-through',
                           )}
                         >
                           {t.title}
@@ -233,7 +233,7 @@ function TasksInner() {
                                 <span className="block truncate text-[11px] font-bold text-slate-700">
                                   {assignee.full_name}
                                 </span>
-                                <span className="block truncate text-[10px] text-slate-400">
+                                <span className="block truncate text-[10px] text-muted">
                                   {creator && creator.id !== assignee.id
                                     ? `${creator.full_name} oluşturdu`
                                     : roleById[assignee.role_id]?.name ?? ''}
@@ -322,13 +322,13 @@ function TasksInner() {
                       className={cn(
                         'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition',
                         checked
-                          ? 'bg-white font-bold text-slate-800 shadow-sm ring-1 ring-indigo-300'
+                          ? 'bg-white font-bold text-slate-800 shadow-sm ring-1 ring-brand/30'
                           : 'font-semibold text-slate-600 hover:bg-white/70',
                       )}
                     >
                       <input
                         type="checkbox"
-                        className="h-4 w-4 shrink-0 accent-indigo-600"
+                        className="h-4 w-4 shrink-0 accent-brand"
                         checked={checked}
                         onChange={() =>
                           setForm((f) => ({
@@ -353,7 +353,7 @@ function TasksInner() {
                 })}
               </div>
               {form.assigneeIds.length > 1 ? (
-                <p className="mt-1.5 text-[11px] font-bold text-indigo-600">
+                <p className="mt-1.5 text-[11px] font-bold text-brand">
                   {form.assigneeIds.length} kişiye görev oluşturulacak
                 </p>
               ) : null}

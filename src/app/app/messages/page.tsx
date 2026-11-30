@@ -163,14 +163,14 @@ export default function MessagesPage() {
             onClick={() => setActive(GENEL)}
             className={cn(
               'flex items-center gap-3 border-b border-slate-100 px-4 py-3.5 text-left transition',
-              active === GENEL ? 'bg-indigo-50/70' : 'hover:bg-slate-50',
+              active === GENEL ? 'bg-brand-soft/70' : 'hover:bg-slate-50',
             )}
           >
             <span
               className={cn(
                 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
                 active === GENEL
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-brand text-white'
                   : 'bg-amber-50 text-amber-600',
               )}
             >
@@ -182,7 +182,7 @@ export default function MessagesPage() {
                   Genel Duyurular
                 </span>
                 {isUnread(null) ? (
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-500" />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand/90" />
                 ) : null}
               </span>
               <span className="mt-0.5 block truncate text-xs text-slate-500">
@@ -196,7 +196,7 @@ export default function MessagesPage() {
             <div className="relative">
               <Search
                 size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
               />
               <input
                 value={query}
@@ -218,7 +218,7 @@ export default function MessagesPage() {
                   onClick={() => setActive(p.id)}
                   className={cn(
                     'flex w-full items-center gap-3 px-4 py-3 text-left transition',
-                    isActive ? 'bg-indigo-50/70' : 'hover:bg-slate-50',
+                    isActive ? 'bg-brand-soft/70' : 'hover:bg-slate-50',
                   )}
                 >
                   <span className="relative shrink-0">
@@ -233,7 +233,7 @@ export default function MessagesPage() {
                         {p.full_name}
                       </span>
                       {unread ? (
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-500" />
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand/90" />
                       ) : null}
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-slate-500">
@@ -244,7 +244,7 @@ export default function MessagesPage() {
               );
             })}
             {visibleMembers.length === 0 ? (
-              <p className="px-4 py-6 text-center text-xs text-slate-400">
+              <p className="px-4 py-6 text-center text-xs text-muted">
                 Eşleşen üye yok.
               </p>
             ) : null}
@@ -294,7 +294,7 @@ export default function MessagesPage() {
                       ? 'Genel Duyurular'
                       : activeProfile?.full_name ?? 'Üye'}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-400">
+                  <p className="text-[11px] font-semibold text-muted">
                     {activePeer === null
                       ? 'Tüm ekip bu mesajı görür'
                       : activeProfile?.title ?? 'Özel mesaj'}
@@ -306,7 +306,7 @@ export default function MessagesPage() {
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/60 px-4 py-4">
                 {threadMsgs.length === 0 ? (
                   <div className="flex h-full items-center justify-center">
-                    <p className="max-w-[240px] text-center text-xs leading-relaxed text-slate-400">
+                    <p className="max-w-[240px] text-center text-xs leading-relaxed text-muted">
                       {activePeer === null
                         ? 'Henüz duyuru yok. İlk mesajı sen yayınla — tüm ekip görür.'
                         : 'Henüz mesaj yok. İlk mesajı sen yaz.'}
@@ -325,12 +325,12 @@ export default function MessagesPage() {
                         className={cn(
                           'max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[70%]',
                           mine
-                            ? 'rounded-br-md bg-indigo-600 text-white'
+                            ? 'rounded-br-md bg-brand text-white'
                             : 'rounded-bl-md border border-slate-200 bg-white text-slate-800',
                         )}
                       >
                         {!mine && activePeer === null ? (
-                          <p className="mb-0.5 text-[11px] font-extrabold text-indigo-600">
+                          <p className="mb-0.5 text-[11px] font-extrabold text-brand">
                             {sender?.full_name ?? 'Üye'}
                           </p>
                         ) : null}
@@ -340,7 +340,7 @@ export default function MessagesPage() {
                         <p
                           className={cn(
                             'mt-1 text-right text-[10px]',
-                            mine ? 'text-indigo-200' : 'text-slate-400',
+                            mine ? 'text-white/80' : 'text-muted',
                           )}
                         >
                           {formatTime(m.created_at)}
@@ -379,14 +379,14 @@ export default function MessagesPage() {
                   <button
                     onClick={() => void send()}
                     disabled={sending || !draft.trim()}
-                    className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/25 transition hover:bg-indigo-500 disabled:opacity-40"
+                    className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/25 transition hover:bg-brand/90 disabled:opacity-40"
                     aria-label="Gönder"
                   >
                     <Send size={17} />
                   </button>
                 </div>
                 {activePeer === null ? (
-                  <p className="mt-1.5 px-1 text-[10px] font-semibold text-slate-400">
+                  <p className="mt-1.5 px-1 text-[10px] font-semibold text-muted">
                     📢 Bu mesaj <strong>herkese</strong> açık — ekip genelinde
                     yayınlanır.
                   </p>

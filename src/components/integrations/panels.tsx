@@ -147,7 +147,7 @@ export function GitHubPanel({ creds }: { creds: Creds }) {
   return (
     <div className="space-y-3">
       <p className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
-        <GitBranch size={13} className="text-slate-400" />
+        <GitBranch size={13} className="text-muted" />
         {me ? `@${me.login}` : 'GitHub'} · {repos.length} depo
       </p>
       <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
@@ -162,7 +162,7 @@ export function GitHubPanel({ creds }: { creds: Creds }) {
               title={r.full_name}
               sub={r.description || (r.private ? 'Özel depo' : 'Herkese açık')}
               right={
-                <span className="flex shrink-0 items-center gap-2 text-[11px] font-bold text-slate-400">
+                <span className="flex shrink-0 items-center gap-2 text-[11px] font-bold text-muted">
                   {r.private ? (
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
                       Özel
@@ -178,7 +178,7 @@ export function GitHubPanel({ creds }: { creds: Creds }) {
 
       {sel ? (
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5">
-          <p className="truncate text-xs font-extrabold uppercase tracking-wider text-indigo-600">
+          <p className="truncate text-xs font-extrabold uppercase tracking-wider text-brand">
             {sel} · açık işler
           </p>
           {issuesLoading ? (
@@ -193,7 +193,7 @@ export function GitHubPanel({ creds }: { creds: Creds }) {
                     key={i.id}
                     title={
                       <span className="flex items-center gap-1.5">
-                        <span className="text-slate-400">#{i.number}</span>
+                        <span className="text-muted">#{i.number}</span>
                         {i.title}
                       </span>
                     }
@@ -203,7 +203,7 @@ export function GitHubPanel({ creds }: { creds: Creds }) {
                         href={i.html_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="shrink-0 text-slate-400 hover:text-indigo-600"
+                        className="shrink-0 text-muted hover:text-brand"
                       >
                         <ExternalLink size={14} />
                       </a>
@@ -229,7 +229,7 @@ export function GitHubPanel({ creds }: { creds: Creds }) {
           </div>
         </div>
       ) : (
-        <p className="text-center text-[11px] text-slate-400">
+        <p className="text-center text-[11px] text-muted">
           Issue görmek/yaratmak için bir depo seç.
         </p>
       )}
@@ -337,7 +337,7 @@ export function JiraPanel({ creds }: { creds: Creds }) {
           onClick={() => setTab('jira')}
           className={cn(
             'flex-1 rounded-lg px-3 py-1.5 text-xs font-extrabold transition',
-            tab === 'jira' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500',
+            tab === 'jira' ? 'bg-white text-brand shadow-sm' : 'text-slate-500',
           )}
         >
           Jira
@@ -346,7 +346,7 @@ export function JiraPanel({ creds }: { creds: Creds }) {
           onClick={() => void openConf()}
           className={cn(
             'flex-1 rounded-lg px-3 py-1.5 text-xs font-extrabold transition',
-            tab === 'conf' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500',
+            tab === 'conf' ? 'bg-white text-brand shadow-sm' : 'text-slate-500',
           )}
         >
           Confluence
@@ -371,7 +371,7 @@ export function JiraPanel({ creds }: { creds: Creds }) {
                       onClick={() => void toggleIssue(i.key)}
                       title={
                         <span className="flex items-center gap-1.5">
-                          <span className="font-mono text-indigo-600">{i.key}</span>
+                          <span className="font-mono text-brand">{i.key}</span>
                           {i.fields.summary}
                         </span>
                       }
@@ -386,13 +386,13 @@ export function JiraPanel({ creds }: { creds: Creds }) {
                       }
                     />
                     {openKey === i.key ? (
-                      <div className="mt-1.5 rounded-xl border border-indigo-100 bg-indigo-50/60 p-2.5">
-                        <p className="mb-1.5 text-[11px] font-extrabold text-indigo-500">
+                      <div className="mt-1.5 rounded-xl border border-brand/15 bg-brand-soft/60 p-2.5">
+                        <p className="mb-1.5 text-[11px] font-extrabold text-brand">
                           Durumu değiştir
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {transitions.length === 0 ? (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-muted">
                               Geçiş yok veya yükleniyor…
                             </span>
                           ) : (
@@ -410,7 +410,7 @@ export function JiraPanel({ creds }: { creds: Creds }) {
                           href={`${siteUrl}/browse/${i.key}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600"
+                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-brand"
                         >
                           Jira’da aç <ExternalLink size={11} />
                         </a>
@@ -463,7 +463,7 @@ export function JiraPanel({ creds }: { creds: Creds }) {
                     href={`${siteUrl}${p._links?.webui ?? ''}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="shrink-0 text-slate-400 hover:text-indigo-600"
+                    className="shrink-0 text-muted hover:text-brand"
                   >
                     <ExternalLink size={14} />
                   </a>
@@ -591,7 +591,7 @@ export function TrelloPanel({ creds }: { creds: Creds }) {
               </MiniBtn>
             ))}
             {lists.length === 0 ? (
-              <span className="text-[11px] text-slate-400">Liste yok.</span>
+              <span className="text-[11px] text-muted">Liste yok.</span>
             ) : null}
           </div>
           {list ? (
@@ -610,7 +610,7 @@ export function TrelloPanel({ creds }: { creds: Creds }) {
                           href={c.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 text-slate-400 hover:text-indigo-600"
+                          className="shrink-0 text-muted hover:text-brand"
                         >
                           <ExternalLink size={14} />
                         </a>
@@ -639,7 +639,7 @@ export function TrelloPanel({ creds }: { creds: Creds }) {
               </div>
             </div>
           ) : (
-            <p className="text-center text-[11px] text-slate-400">
+            <p className="text-center text-[11px] text-muted">
               Kartları görmek için bir liste seç.
             </p>
           )}
@@ -768,7 +768,7 @@ export function AsanaPanel({ creds }: { creds: Creds }) {
                         href={t.permalink_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="shrink-0 text-slate-400 hover:text-indigo-600"
+                        className="shrink-0 text-muted hover:text-brand"
                       >
                         <ExternalLink size={14} />
                       </a>
@@ -872,7 +872,7 @@ export function LinearPanel({ creds }: { creds: Creds }) {
               key={i.identifier}
               title={
                 <span className="flex items-center gap-1.5">
-                  <span className="font-mono text-indigo-600">{i.identifier}</span>
+                  <span className="font-mono text-brand">{i.identifier}</span>
                   {i.title}
                 </span>
               }
@@ -882,7 +882,7 @@ export function LinearPanel({ creds }: { creds: Creds }) {
                   href={i.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 text-slate-400 hover:text-indigo-600"
+                  className="shrink-0 text-muted hover:text-brand"
                 >
                   <ExternalLink size={14} />
                 </a>
@@ -1017,14 +1017,14 @@ export function NotionPanel({ creds }: { creds: Creds }) {
                     target="_blank"
                     rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="shrink-0 text-slate-400 hover:text-indigo-600"
+                    className="shrink-0 text-muted hover:text-brand"
                   >
                     <ExternalLink size={14} />
                   </a>
                 }
               />
               {openId === p.id ? (
-                <div className="mt-1.5 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
+                <div className="mt-1.5 rounded-xl border border-brand/15 bg-brand-soft/60 p-3">
                   {blocksLoading ? (
                     <LoadingLine label="İçerik okunuyor…" />
                   ) : blocks.length === 0 ? (
@@ -1045,7 +1045,7 @@ export function NotionPanel({ creds }: { creds: Creds }) {
         )}
       </div>
       <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-        <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+        <p className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
           Yeni sayfa (veritabanına)
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">

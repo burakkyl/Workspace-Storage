@@ -112,7 +112,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mt-6 flex flex-col gap-2">
             <button
               onClick={() => router.replace('/')}
-              className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand/90"
             >
               Ana sayfaya dön
             </button>
@@ -155,14 +155,14 @@ function AppShell({ children }: { children: React.ReactNode }) {
           <BrandMark size={32} />
           <div className="leading-tight">
             <p className="text-[15px] font-extrabold tracking-tight">Ortak Alan</p>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
               çalışma alanı
             </p>
           </div>
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4">
-          <p className="px-3.5 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+          <p className="px-3.5 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-muted">
             Menü
           </p>
           {items.map((item) => (
@@ -172,7 +172,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition',
                 isActive(item.href)
-                  ? 'bg-indigo-600 font-bold text-white shadow-sm shadow-indigo-600/30'
+                  ? 'bg-brand font-bold text-white shadow-sm shadow-brand/30'
                   : 'font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900',
               )}
             >
@@ -296,8 +296,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex flex-col items-center gap-0.5 px-1 py-2.5 text-[10px] font-bold transition',
                 isActive(item.href)
-                  ? 'text-indigo-600'
-                  : 'text-slate-400 hover:text-slate-600',
+                  ? 'text-brand'
+                  : 'text-muted hover:text-slate-600',
               )}
             >
               <item.icon size={20} strokeWidth={isActive(item.href) ? 2.5 : 2} />
@@ -305,7 +305,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
               <span
                 className={cn(
                   'mt-0.5 h-1 w-1 rounded-full',
-                  isActive(item.href) ? 'bg-indigo-600' : 'bg-transparent',
+                  isActive(item.href) ? 'bg-brand' : 'bg-transparent',
                 )}
               />
             </Link>

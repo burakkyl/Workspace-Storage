@@ -27,6 +27,7 @@ import type {
   Todo,
 } from './types';
 import { colorFor, randomInviteCode, supabaseErrorMessage } from './utils';
+import { resolveMimeType, safeFileName, validateUpload } from './upload';
 
 type ToastItem = { id: number; message: string; kind: 'ok' | 'error' };
 
@@ -82,6 +83,10 @@ type WorkspaceContextValue = {
     inviteCode?: string,
   ) => Promise<string | null>;
   signOut: () => Promise<void>;
+  /** Şifre sıfırlama bağlantısı gönderir; hata mesajı ya da null döner. */
+  resetPassword: (email: string) => Promise<string | null>;
+  /** Yeni şifreyi kaydeder (sıfırlama bağlantısından dönüşte). */
+  updatePassword: (password: string) => Promise<string | null>;
   addActivity: (text: string) => Promise<void>;
   createTask: (input: NewTaskInput) => Promise<boolean>;
   setTaskStatus: (id: string, status: TaskStatus) => Promise<void>;
@@ -140,17 +145,7 @@ export function useWorkspace() {
   return ctx;
 }
 
-export function canViewDoc(
-  doc: DocMeta,
-  profile: Profile | null,
-  role: Role | null,
-) {
-  if (!profile || !role) return false;
-  if (doc.owner_id === profile.id) return true;
-  if (role.is_admin) return true;
-  if (!doc.allowed_role_ids || doc.allowed_role_ids.length === 0) return true;
-  return doc.allowed_role_ids.includes(role.id);
-}
+export { canViewDoc } from './permissions';
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
@@ -179,6 +174,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  // Sunucudaki tüm tabloları tek turda çeker. `refreshRef` üzerinden çağrılır;
+  // böylece bağımlılık listesi sabit kalır (her render'da yeni fonksiyon üretmez).
   const refresh = useCallback(async () => {
     const [
       r,
@@ -294,19 +291,42 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const myRole = me ? (roles.find((r) => r.id === me.role_id) ?? null) : null;
   const isAdmin = !!myRole?.is_admin;
 
-  // realtime: any table change -> refresh
+  // Realtime: dinlenen tabloları TEK kanalda topla, olayları 400 ms'de bir
+  // birleştirip tek bir veri yenilemesi yap (önce her olay ayrı sorgu açıyordu).
+  //
+  // `document_bodies` bilinçli olarak dinlenmez: belge içeriği büyük olabilir ve
+  // yetki kontrolü zaten okuma anında (`can_view_document`) uygulanıyor.
   useEffect(() => {
     if (!session) return;
     const channel = supabase.channel('ws-db-changes');
+    const tables = [
+      'profiles',
+      'roles',
+      'invitations',
+      'tasks',
+      'todos',
+      'activities',
+      'events',
+      'documents',
+      'projects',
+      'messages',
+      'meetings',
+    ] as const;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    channel
-      .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          refreshRef.current();
-        }, 250);
-      })
-      .subscribe();
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        refreshRef.current();
+      }, 400);
+    };
+    for (const table of tables) {
+      channel.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table },
+        schedule,
+      );
+    }
+    channel.subscribe();
     return () => {
       clearTimeout(timer);
       supabase.removeChannel(channel);
@@ -345,6 +365,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }, 30000);
     return () => {
       clearInterval(hb);
+      void channel.untrack();
       supabase.removeChannel(channel);
     };
   }, [me?.id]);
@@ -392,6 +413,25 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+
+  const resetPassword = useCallback(async (email: string) => {
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/sifre-yenile`
+        : undefined;
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo,
+    });
+    if (error) return supabaseErrorMessage(error);
+    return null;
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    if (password.length < 8) return 'Şifre en az 8 karakter olmalı.';
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return supabaseErrorMessage(error);
+    return null;
+  }, []);
 
   const signOut = useCallback(async () => {
     try {
@@ -604,13 +644,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       projectId?: string | null,
     ) => {
       if (!me) return false;
+      const invalid = validateUpload(file.name, file.size, file.type);
+      if (invalid) return fail(new Error(invalid), invalid);
       const docId = crypto.randomUUID();
-      const path = `${docId}/${file.name}`;
+      const fileName = safeFileName(file.name);
+      const mime = resolveMimeType(file.name, file.type);
+      // Yol: <docId>/<güvenli dosya adı> — storage policy ilk klasörü docId olarak doğrular
+      const path = `${docId}/${fileName}`;
       const { error } = await supabase.from('documents').insert({
         id: docId,
-        name: file.name,
+        name: fileName,
         kind: 'file',
-        mime: file.type || 'application/octet-stream',
+        mime,
         size: file.size,
         owner_id: me.id,
         allowed_role_ids: allowedRoleIds,
@@ -973,6 +1018,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     signIn,
     signUp,
     signOut,
+    resetPassword,
+    updatePassword,
     addActivity,
     createTask,
     setTaskStatus,

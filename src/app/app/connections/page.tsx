@@ -49,7 +49,7 @@ export default function ConnectionsPage() {
       <Section
         title="Ofis & dosya"
         action={
-          <span className="text-xs font-medium text-slate-400">
+          <span className="text-xs font-medium text-muted">
             OneDrive + uygulama içi önizleme
           </span>
         }
@@ -61,7 +61,7 @@ export default function ConnectionsPage() {
       <Section
         title="Kod & proje araçları"
         action={
-          <span className="text-xs font-medium text-slate-400">
+          <span className="text-xs font-medium text-muted">
             Token’ı yapıştır → hemen bağlan
           </span>
         }
@@ -218,7 +218,7 @@ export default function ConnectionsPage() {
       <Section
         title="Google"
         action={
-          <span className="text-xs font-medium text-slate-400">
+          <span className="text-xs font-medium text-muted">
             Takvim · Drive · Slaytlar
           </span>
         }
@@ -230,7 +230,7 @@ export default function ConnectionsPage() {
       <Section
         title="Tasarım & masaüstü"
         action={
-          <span className="text-xs font-medium text-slate-400">
+          <span className="text-xs font-medium text-muted">
             dürüst sınırlar
           </span>
         }
@@ -245,7 +245,7 @@ export default function ConnectionsPage() {
       <Section
         title="E-Fatura & muhasebe"
         action={
-          <span className="text-xs font-medium text-slate-400">
+          <span className="text-xs font-medium text-muted">
             API’si olan her platform
           </span>
         }

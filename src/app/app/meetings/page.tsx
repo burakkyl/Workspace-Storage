@@ -72,7 +72,7 @@ function Lobby() {
           </button>
         </div>
         <p className="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500">
-          <Link2 size={13} className="text-indigo-500" />
+          <Link2 size={13} className="text-brand" />
           Başlatınca ekip üyelerinin tümüne kırmızı “Canlı toplantı” bandı
           düşer; sayfayı açtıklarında katılırlar.
         </p>

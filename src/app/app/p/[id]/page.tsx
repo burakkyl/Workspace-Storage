@@ -174,7 +174,7 @@ function ProjectPageInner() {
       {/* back */}
       <Link
         href="/app"
-        className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-indigo-600"
+        className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
       >
         <ArrowLeft size={16} /> Projeler
       </Link>
@@ -201,7 +201,7 @@ function ProjectPageInner() {
                 <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-500">
                   {project.description || 'Bu proje için açıklama eklenmemiş.'}
                 </p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-400">
+                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] font-bold text-muted">
                   <span className="flex items-center gap-1">
                     <FileText size={12} /> {docs.length} dosya
                   </span>
@@ -252,7 +252,7 @@ function ProjectPageInner() {
           {/* participants */}
           {participants.length > 0 ? (
             <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
                 Katkıda bulunanlar
               </span>
               <div className="flex flex-wrap gap-3">
@@ -294,7 +294,7 @@ function ProjectPageInner() {
           <h2 className="text-sm font-extrabold text-slate-800">
             Proje dosyaları ({docs.length})
           </h2>
-          <span className="text-[11px] font-semibold text-slate-400">
+          <span className="text-[11px] font-semibold text-muted">
             Her dosyada kimin yüklediği yazıyor
           </span>
         </div>
@@ -340,7 +340,7 @@ function ProjectPageInner() {
                           ? 'bg-rose-100 text-rose-500'
                           : d.kind === 'note'
                             ? 'bg-amber-50 text-amber-600'
-                            : 'bg-indigo-50 text-indigo-600',
+                            : 'bg-brand-soft text-brand',
                       )}
                     >
                       {!allowed ? (
@@ -355,7 +355,7 @@ function ProjectPageInner() {
                       <p className="truncate text-sm font-extrabold text-slate-800">
                         {d.name}
                       </p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-slate-400">
+                      <p className="mt-0.5 text-[11px] font-semibold text-muted">
                         {d.kind === 'note' ? 'Not' : formatSize(d.size)} ·{' '}
                         {relativeTime(d.created_at)}
                       </p>
@@ -384,7 +384,7 @@ function ProjectPageInner() {
                         </span>
                       </>
                     ) : (
-                      <span className="flex-1 text-[11px] text-slate-400">
+                      <span className="flex-1 text-[11px] text-muted">
                         Bilinmeyen üye
                       </span>
                     )}
@@ -420,7 +420,7 @@ function ProjectPageInner() {
               onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
             />
           </Field>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-muted">
             Not <strong>“{project.name}”</strong> projesine eklenir ve tüm ekibe
             açıktır. Rol kısıtı için Belgeler sayfasından “Erişim”i kullanın.
           </p>

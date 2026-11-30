@@ -128,20 +128,20 @@ export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void 
             'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
             doc.kind === 'note'
               ? 'bg-amber-50 text-amber-600'
-              : 'bg-indigo-50 text-indigo-600',
+              : 'bg-brand-soft text-brand',
           )}
         >
           {doc.kind === 'note' ? <StickyNote size={20} /> : <FileText size={20} />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="break-words text-sm font-extrabold text-slate-900">{doc.name}</p>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-xs text-muted">
             {doc.kind === 'note' ? 'Not' : formatSize(doc.size)} ·{' '}
             {formatDay(doc.created_at)}
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
             <span className="flex items-center gap-1 font-semibold text-slate-500">
-              <FolderKanban size={11} className="text-indigo-400" />
+              <FolderKanban size={11} className="text-brand/60" />
               {doc.project_id
                 ? (projects.find((p) => p.id === doc.project_id)?.name ?? 'Proje')
                 : 'Genel'}
@@ -167,7 +167,7 @@ export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void 
           </span>
         ) : (
           <>
-            <span className="text-[11px] font-bold text-slate-400">Yalnızca:</span>
+            <span className="text-[11px] font-bold text-muted">Yalnızca:</span>
             {allowedRoles.map((r) => (
               <RoleBadge key={r.id} role={r} size="sm" />
             ))}
@@ -248,10 +248,10 @@ export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void 
               ) : (
                 /* ---- önizleme yok: indirme kartı ---- */
                 <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
-                  <FileText size={30} className="text-indigo-500" />
+                  <FileText size={30} className="text-brand" />
                   <div>
                     <p className="text-sm font-bold text-slate-700">{doc.name}</p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-muted">
                       {formatSize(doc.size)} · {doc.mime || 'dosya'}
                     </p>
                     <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-slate-500">
@@ -290,7 +290,7 @@ export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void 
               {body.content}
             </pre>
           ) : !body?.storage_path ? (
-            <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
+            <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs text-muted">
               Bu belgenin içeriği boş.
             </p>
           ) : null}
@@ -303,7 +303,7 @@ export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void 
         </button>
       </div>
       {allowed && (doc.owner_id === me?.id || myRole?.is_admin) ? (
-        <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+        <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted">
           <ShieldCheck size={12} /> Erişimi “Belgeler” sayfasından değiştirebilirsiniz.
         </p>
       ) : null}

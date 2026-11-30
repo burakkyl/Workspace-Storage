@@ -16,7 +16,7 @@ diğer rollere bu belgeler **kilitli** görünür.
 | 👤 Herkesin kendi alanı | Üye sayfasında: **bugün ne yaptı**, **atanan işler**, **yapılacaklar**, **ajanda** ve **belgeler** |
 | 🤝 Davet sistemi | Her üye davet kodu üretebilir; yeni çalışanlar kodla (veya bağlantıla) katılır |
 | 🎭 Roller | Yönetici rol atar, yeni roller tanımlar (Proje Yöneticisi, Çalışan, Stajyer…) |
-| 🔒 Kilitli belgeler | Belge → “Erişim” → yalnızca seçilen roller görebilir. Diğerleri belgeyi kilitli görür, içeriği RLS ile sunucuda korunur |
+| 🔒 Rollere özel belgeler | Belge → “Erişim” → yalnızca seçilen roller görebilir. Diğer roller belgeyi **hiç görmez**; satır, dosya adı ve içerik RLS ile sunucuda korunur |
 | ✅ İşler | Görev atama, öncelik, son tarih, bekliyor/devam/tamamlandı durumları |
 | 📅 Ajanda | Kişisel ve takım etkinlikleri, gün bazlı görüntüleme |
 | 📱 PWA | Web, iOS ve Android’de tam ekran, ana ekrana kurulabilir |
@@ -27,6 +27,30 @@ diğer rollere bu belgeler **kilitli** görünür.
 - **Tailwind CSS 4**
 - **Supabase**: Auth (**e-postasız** — oda açma + kodla giriş), Postgres (**Row Level Security**), Realtime (değişiklik + presence), Storage (dosya belgeleri)
 - **Vercel** dağıtımı
+
+## Kalite ve güvenlik
+
+| Konu | Nerede |
+| --- | --- |
+| CI (tip + lint + birim testleri) | `.github/workflows/ci.yml` → `npm run check` |
+| Smoke testleri (Playwright) | `tests/e2e/` → `npm run test:e2e` |
+| Birim testleri (Vitest) | `tests/unit/` → `npm test` |
+| Belge erişim kuralı | `src/lib/permissions.ts` (uygulama) + `public.can_view_document()` (DB) |
+| Yükleme sınırları | `src/lib/upload.ts` (istemci) + `storage.buckets` (sunucu, migration 001) |
+| Güvenlik başlıkları (CSP, X-Frame-Options…) | `next.config.ts` |
+| Şifre sıfırlama | `/sifre-sifirla` → e-posta bağlantısı → `/sifre-yenile` |
+
+### Veritabanı migration'ları
+
+`supabase/schema.sql` sıfırdan kurulum içindir. Mevcut bir veritabanında
+**mutlaka** `supabase/migrations/` altındaki dosyaları sırayla çalıştırın:
+
+```text
+001_document_privacy_and_limits.sql  → belge gizliliği, 25 MB / MIME limiti, indeksler
+002_...                              → (yeni migration'lar buraya eklenir)
+```
+
+Migration'lar idempotenttir; tekrar çalıştırmak zarar vermez.
 
 ## Kurulum (geliştirme)
 

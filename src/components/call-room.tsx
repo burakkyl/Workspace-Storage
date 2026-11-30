@@ -324,7 +324,7 @@ export function CallRoom({
         <span className="flex h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-rose-500" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-extrabold text-white">{title}</p>
-          <p className="text-[11px] font-semibold text-slate-400">
+          <p className="text-[11px] font-semibold text-muted">
             {status} · {total} kişi
           </p>
         </div>
@@ -342,7 +342,7 @@ export function CallRoom({
           }}
         >
           {/* yerel */}
-          <div className="relative aspect-video overflow-hidden rounded-2xl bg-slate-900 ring-1 ring-white/10">
+          <div className="relative aspect-video overflow-hidden rounded-2xl bg-ink ring-1 ring-white/10">
             <video
               ref={localVideoRef}
               autoPlay
@@ -351,11 +351,11 @@ export function CallRoom({
               className="h-full w-full scale-x-[-1] object-cover"
             />
             {!camOn || !localReady ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-900/90">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/90">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-slate-300">
                   <VideoOff size={22} />
                 </span>
-                <p className="text-xs font-bold text-slate-400">
+                <p className="text-xs font-bold text-muted">
                   {localReady ? 'Kamera kapalı' : 'Kamera açılıyor…'}
                 </p>
               </div>
@@ -369,7 +369,7 @@ export function CallRoom({
           {remotes.map((r) => (
             <div
               key={r.id}
-              className="relative aspect-video overflow-hidden rounded-2xl bg-slate-900 ring-1 ring-white/10"
+              className="relative aspect-video overflow-hidden rounded-2xl bg-ink ring-1 ring-white/10"
             >
               <video
                 autoPlay
@@ -391,7 +391,7 @@ export function CallRoom({
         </div>
 
         {total === 1 ? (
-          <p className="mx-auto mt-6 max-w-sm rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center text-xs leading-relaxed text-slate-400">
+          <p className="mx-auto mt-6 max-w-sm rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center text-xs leading-relaxed text-muted">
             Odadasın. Ekip üyelerine bağlantı paylaş — sayfayı açtıklarında
             otomatik katılırlar. Canlı toplantı olduğunu herkesin ekranındaki
             kırmızı banttan görür.

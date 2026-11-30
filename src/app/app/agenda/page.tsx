@@ -39,7 +39,7 @@ const kindLabel: Record<AgendaEvent['kind'], string> = {
 };
 
 const kindTint: Record<AgendaEvent['kind'], string> = {
-  meeting: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  meeting: 'bg-brand-soft text-brand border-brand/20',
   task: 'bg-amber-50 text-amber-700 border-amber-200',
   personal: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   other: 'bg-slate-100 text-slate-600 border-slate-200',
@@ -155,7 +155,7 @@ function AgendaInner() {
             className={cn(
               'flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition sm:text-sm',
               scope === s.key
-                ? 'border-indigo-600 bg-indigo-600 text-white'
+                ? 'border-brand bg-brand text-white'
                 : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
             )}
           >
@@ -189,13 +189,13 @@ function AgendaInner() {
                   <h2
                     className={cn(
                       'text-sm font-extrabold',
-                      past ? 'text-slate-400' : 'text-slate-800',
+                      past ? 'text-muted' : 'text-slate-800',
                     )}
                   >
                     {dayLabel(items[0].start_at)}
                   </h2>
                   <span className="h-px flex-1 bg-slate-200" />
-                  <span className="text-[11px] font-semibold text-slate-400">
+                  <span className="text-[11px] font-semibold text-muted">
                     {items.length} etkinlik
                   </span>
                 </div>
@@ -218,7 +218,7 @@ function AgendaInner() {
                             {formatTime(e.start_at)}
                           </p>
                           {e.end_at ? (
-                            <p className="text-[11px] font-semibold text-slate-400">
+                            <p className="text-[11px] font-semibold text-muted">
                               {formatTime(e.end_at)}
                             </p>
                           ) : null}
@@ -235,7 +235,7 @@ function AgendaInner() {
                               </span>
                             ) : null}
                             {!e.member_id ? (
-                              <span className="flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-600">
+                              <span className="flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
                                 <Users size={10} /> Tüm ekip
                               </span>
                             ) : scope === 'team' && member ? (
@@ -374,13 +374,13 @@ function AgendaInner() {
                     className={cn(
                       'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition',
                       checked
-                        ? 'bg-white font-bold text-slate-800 shadow-sm ring-1 ring-indigo-300'
+                        ? 'bg-white font-bold text-slate-800 shadow-sm ring-1 ring-brand/30'
                         : 'font-semibold text-slate-600 hover:bg-white/70',
                     )}
                   >
                     <input
                       type="checkbox"
-                      className="h-4 w-4 shrink-0 accent-indigo-600"
+                      className="h-4 w-4 shrink-0 accent-brand"
                       checked={checked}
                       onChange={() =>
                         setForm((f) => ({
