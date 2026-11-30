@@ -3,18 +3,17 @@
 import { useEffect, useState } from 'react';
 import {
   CalendarDays,
-  Clapperboard,
   ExternalLink,
   Info,
   KeyRound,
   Layers,
   Mail,
-  MonitorSmartphone,
   Plug,
   Presentation,
   RefreshCw,
 } from 'lucide-react';
 import { btnGhost, btnPrimary, cardCls, Spinner } from '@/components/ui';
+import { BrandIcon } from '@/components/brand-icons';
 import {
   gConfigured,
   gConnected,
@@ -165,8 +164,8 @@ export function GoogleCard() {
   return (
     <div className={cn(cardCls, 'overflow-hidden')}>
       <div className="flex items-center gap-3 p-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
-          <CalendarDays size={20} />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
+          <BrandIcon brand="googledrive" size={21} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-slate-900">
@@ -204,7 +203,7 @@ export function GoogleCard() {
             <span className="flex-1 text-xs font-extrabold text-slate-700">
               Google kurulumu (OAuth client ID, ~5 dakika)
             </span>
-            <span className="text-[11px] font-bold text-indigo-600">
+            <span className="text-[11px] font-bold text-slate-600">
               {guideOpen ? 'gizle' : 'göster'}
             </span>
           </button>
@@ -212,7 +211,7 @@ export function GoogleCard() {
             <ol className="mt-4 space-y-3 border-t border-slate-100 pt-3">
               {G_STEPS.map((s) => (
                 <li key={s.n} className="flex gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-extrabold text-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[11px] font-extrabold text-white">
                     {s.n}
                   </span>
                   <div className="min-w-0 text-xs leading-relaxed text-slate-600">
@@ -238,7 +237,7 @@ export function GoogleCard() {
         <div className="space-y-4 border-t border-slate-100 bg-slate-50/60 p-4">
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-              <CalendarDays size={14} className="text-red-500" /> Önümüzdeki 2
+              <CalendarDays size={14} className="text-slate-400" /> Önümüzdeki 2
               haftanın takvimi
             </p>
             <MiniBtn onClick={() => void load()}>
@@ -261,14 +260,14 @@ export function GoogleCard() {
                     key={e.id}
                     title={e.summary || '(başlıksız)'}
                     sub={when(e)}
-                    right={<span className="text-[10px] font-bold text-red-400">Takvim</span>}
+                    right={<span className="text-[10px] font-bold text-slate-400">Takvim</span>}
                   />
                 ))
               )}
             </div>
           )}
           <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-            <Mail size={14} className="text-emerald-500" /> Gelen kutusu
+            <Mail size={14} className="text-slate-400" /> Gelen kutusu
             (Gmail)
           </p>
           <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
@@ -297,7 +296,7 @@ export function GoogleCard() {
             )}
           </div>
           <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-            <Presentation size={14} className="text-amber-500" /> Son sunumlar
+            <Presentation size={14} className="text-slate-400" /> Son sunumlar
             (Slaytlar)
           </p>
           <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
@@ -346,7 +345,6 @@ export function EInvoiceCard() {
       id="efatura"
       name="E-Fatura & Muhasebe (özel API)"
       icon={<Layers size={20} />}
-      tone="bg-teal-50 text-teal-600"
       desc="Kullandığın e-fatura/muhasebe platformunun API bilgilerini gir; bağlantı test edilir ve yanıt burada görünür."
       fields={[
         { key: 'name', label: 'Platform adı', placeholder: 'örn. Paraşüt, Logo, fatura sitesi' },
@@ -420,7 +418,7 @@ function GenericResultPanel({ creds }: { creds: GenericCreds }) {
         <ErrBox msg={error} />
       ) : null}
       {result ? (
-        <pre className="max-h-56 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-3 text-[11px] leading-relaxed text-emerald-300">
+        <pre className="max-h-56 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700">
           {result}
         </pre>
       ) : null}
@@ -433,8 +431,8 @@ function GenericResultPanel({ creds }: { creds: GenericCreds }) {
 export function AdobeCard() {
   return (
     <div className={cn(cardCls, 'flex items-start gap-3 p-4')}>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
-        <Clapperboard size={20} />
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
+        <BrandIcon brand="adobe" size={21} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-slate-900">
@@ -459,8 +457,8 @@ export function AdobeCard() {
 export function DesktopAppsCard() {
   return (
     <div className={cn(cardCls, 'flex items-start gap-3 p-4')}>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-        <MonitorSmartphone size={20} />
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
+        <BrandIcon brand="blender" size={21} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-extrabold text-slate-900">

@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  ClipboardList,
-  GitBranch,
-  Hexagon,
-  LayoutGrid,
-  StickyNote,
-  Target,
-} from 'lucide-react';
+import { ClipboardList, LayoutGrid, StickyNote } from 'lucide-react';
 import { PageHeader, Section } from '@/components/ui';
 import { TokenCard } from '@/components/integrations/card';
 import {
@@ -38,7 +31,7 @@ const helpLink = (href: string, text: string) => (
     href={href}
     target="_blank"
     rel="noreferrer"
-    className="text-[11px] font-bold text-indigo-600 underline"
+    className="text-[11px] font-bold text-slate-600 underline decoration-slate-300 underline-offset-2 transition hover:text-slate-900"
   >
     {text}
   </a>
@@ -56,7 +49,7 @@ export default function ConnectionsPage() {
       <Section
         title="Ofis & dosya"
         action={
-          <span className="text-xs font-semibold text-slate-400">
+          <span className="text-xs font-medium text-slate-400">
             OneDrive + uygulama içi önizleme
           </span>
         }
@@ -68,7 +61,7 @@ export default function ConnectionsPage() {
       <Section
         title="Kod & proje araçları"
         action={
-          <span className="text-xs font-semibold text-slate-400">
+          <span className="text-xs font-medium text-slate-400">
             Token’ı yapıştır → hemen bağlan
           </span>
         }
@@ -77,8 +70,8 @@ export default function ConnectionsPage() {
           <TokenCard
             id="github"
             name="GitHub"
-            icon={<GitBranch size={20} />}
-            tone="bg-slate-900 text-white"
+            icon={<ClipboardList size={20} />}
+            brand="github"
             desc="Depoları, açık issue’ları gör; issue oluştur. PAT ile bağlanır."
             fields={[
               {
@@ -103,7 +96,7 @@ export default function ConnectionsPage() {
             id="jira"
             name="Jira & Confluence"
             icon={<ClipboardList size={20} />}
-            tone="bg-blue-50 text-blue-600"
+            brand="jira"
             desc="Atlassian işlerini gör, durum değiştir, iş aç; Confluence sayfalarını listele."
             fields={[
               { key: 'site', label: 'Site adresi', placeholder: 'sirket.atlassian.net' },
@@ -126,7 +119,7 @@ export default function ConnectionsPage() {
             id="trello"
             name="Trello"
             icon={<LayoutGrid size={20} />}
-            tone="bg-sky-50 text-sky-600"
+            brand="trello"
             desc="Panoları, listeleri ve kartları gör; yeni kart aç."
             fields={[
               { key: 'key', label: 'API Key', placeholder: '32 karakter' },
@@ -147,8 +140,8 @@ export default function ConnectionsPage() {
           <TokenCard
             id="asana"
             name="Asana"
-            icon={<Target size={20} />}
-            tone="bg-pink-50 text-pink-600"
+            icon={<LayoutGrid size={20} />}
+            brand="asana"
             desc="Projeleri ve görevleri gör; görev oluştur."
             fields={[
               {
@@ -172,8 +165,8 @@ export default function ConnectionsPage() {
           <TokenCard
             id="linear"
             name="Linear"
-            icon={<Hexagon size={20} />}
-            tone="bg-violet-50 text-violet-600"
+            icon={<LayoutGrid size={20} />}
+            brand="linear"
             desc="Ekipteki işleri gör; yeni iş (issue) oluştur."
             fields={[
               {
@@ -198,7 +191,7 @@ export default function ConnectionsPage() {
             id="notion"
             name="Notion"
             icon={<StickyNote size={20} />}
-            tone="bg-slate-100 text-slate-800"
+            brand="notion"
             desc="Sayfaları/veritabanlarını ara ve oku; veritabanına sayfa oluştur."
             fields={[
               {
@@ -225,7 +218,7 @@ export default function ConnectionsPage() {
       <Section
         title="Google"
         action={
-          <span className="text-xs font-semibold text-slate-400">
+          <span className="text-xs font-medium text-slate-400">
             Takvim · Drive · Slaytlar
           </span>
         }
@@ -237,7 +230,7 @@ export default function ConnectionsPage() {
       <Section
         title="Tasarım & masaüstü"
         action={
-          <span className="text-xs font-semibold text-slate-400">
+          <span className="text-xs font-medium text-slate-400">
             dürüst sınırlar
           </span>
         }
@@ -252,7 +245,7 @@ export default function ConnectionsPage() {
       <Section
         title="E-Fatura & muhasebe"
         action={
-          <span className="text-xs font-semibold text-slate-400">
+          <span className="text-xs font-medium text-slate-400">
             API’si olan her platform
           </span>
         }

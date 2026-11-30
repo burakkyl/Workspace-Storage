@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
-  Cloud,
   Download,
   FileText,
   Folder,
@@ -45,6 +44,7 @@ import {
   msSearch,
   msStartLogin,
 } from '@/lib/microsoft';
+import { BrandIcon } from '@/components/brand-icons';
 import { cn, formatSize } from '@/lib/utils';
 
 type Crumb = { id?: string; name: string };
@@ -88,12 +88,12 @@ const GUIDE_STEPS: { n: string; title: string; body: React.ReactNode }[] = [
         Kayıt ekranında <strong>Yönlendirme URI’leri</strong> → platform{' '}
         <strong>Uygulama (tek sayfa uygulaması / SPA)</strong> ve şunu yazın:
         <br />
-        <code className="mt-1 block rounded-lg bg-slate-900 px-3 py-2 text-[11px] text-emerald-300 break-all">
+        <code className="mt-1 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700 break-all">
           https://ortak-alan.vercel.app/app/connections/callback
         </code>
         Yerel geliştirme için ayrıca:
         <br />
-        <code className="mt-1 block rounded-lg bg-slate-900 px-3 py-2 text-[11px] text-emerald-300 break-all">
+        <code className="mt-1 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700 break-all">
           http://localhost:3000/app/connections/callback
         </code>
       </>
@@ -333,8 +333,8 @@ export function MicrosoftCard() {
     return (
       <div className="space-y-4">
         <div className={cn(cardCls, 'flex flex-col items-center p-8 text-center')}>
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
-            <Plug size={26} />
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-700">
+            <BrandIcon brand="onedrive" size={28} />
           </span>
           <h2 className="mt-4 text-lg font-extrabold">
             Microsoft bağlantısı henüz yapılandırılmadı
@@ -355,8 +355,8 @@ export function MicrosoftCard() {
     return (
       <div className="space-y-4">
         <div className={cn(cardCls, 'flex flex-col items-center p-8 text-center')}>
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
-            <Cloud size={26} />
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-700">
+            <BrandIcon brand="onedrive" size={28} />
           </span>
           <h2 className="mt-4 text-lg font-extrabold">
             Microsoft Office & AutoCAD (OneDrive)
@@ -397,7 +397,7 @@ export function MicrosoftCard() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-1.5 text-xs font-bold text-slate-400">
-          <Cloud size={14} /> OneDrive dosya tarayıcısı
+          <BrandIcon brand="onedrive" size={14} /> OneDrive dosya tarayıcısı
         </p>
         <div className="flex gap-2">
           <button onClick={refreshList} className={btnGhost}>
@@ -410,9 +410,9 @@ export function MicrosoftCard() {
       </div>
 
       {/* durum */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-sky-100 bg-sky-50/70 px-4 py-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sky-600 shadow-sm">
-          <Cloud size={18} />
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
+          <BrandIcon brand="onedrive" size={18} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-extrabold text-slate-800">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, Plug, ShieldCheck, Unplug } from 'lucide-react';
+import { BrandIcon, type BrandKey } from '@/components/brand-icons';
 import { btnGhost, btnPrimary, cardCls, Field, inputCls } from '@/components/ui';
 import { delInt, getInt, setInt, type Creds } from '@/lib/integrations/store';
 import { cn } from '@/lib/utils';
@@ -16,7 +17,8 @@ type TokenCardProps = {
   id: string;
   name: string;
   icon: ReactNode;
-  tone: string;
+  /** Marka ikonu — verilirse kare kutuda lucide ikonu yerine bu gösterilir */
+  brand?: BrandKey;
   desc: string;
   fields: TokenField[];
   /** Bağlantıyı doğrular; başarı etiketi döner (örn. "@kullanıcı") */
@@ -29,7 +31,7 @@ export function TokenCard({
   id,
   name,
   icon,
-  tone,
+  brand,
   desc,
   fields,
   test,
@@ -87,13 +89,8 @@ export function TokenCard({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50"
       >
-        <span
-          className={cn(
-            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-            tone,
-          )}
-        >
-          {icon}
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
+          {brand ? <BrandIcon brand={brand} size={21} /> : icon}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
@@ -223,7 +220,7 @@ export function ListRow({
       className={cn(
         'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition',
         active
-          ? 'border-indigo-200 bg-indigo-50/70'
+          ? 'border-slate-300 bg-slate-50'
           : 'border-slate-200 bg-white hover:border-slate-300',
         onClick && 'cursor-pointer',
       )}
@@ -261,8 +258,8 @@ export function MiniBtn({
       className={cn(
         'rounded-lg px-3 py-1.5 text-xs font-bold transition disabled:opacity-40',
         primary
-          ? 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-500'
-          : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300',
+          ? 'bg-slate-900 text-white shadow-sm hover:bg-slate-800'
+          : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900',
       )}
     >
       {children}
