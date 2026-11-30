@@ -15,6 +15,7 @@ import {
   ShieldHalf,
   UserPlus,
   Users,
+  Video,
   Wifi,
 } from 'lucide-react';
 import {
@@ -155,6 +156,9 @@ function HomeInner() {
                 <ShieldHalf size={15} /> Yönetim
               </Link>
             ) : null}
+            <Link href="/app/meetings" className={btnGhost}>
+              <Video size={15} /> Toplantı
+            </Link>
             <button onClick={() => setInviteOpen(true)} className={btnGhost}>
               <UserPlus size={15} /> Davet et
             </button>

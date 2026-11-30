@@ -363,3 +363,56 @@ begin
   exception when others then null;
   end;
 end $$;
+
+-- ============ MESAJLAR (genel duyuru + özel yazışma) ============
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  sender_id uuid not null references public.profiles(id) on delete cascade,
+  recipient_id uuid references public.profiles(id) on delete cascade, -- null = Genel (herkese açık)
+  body text not null check (char_length(body) between 1 and 4000),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_messages_created on public.messages (created_at desc);
+create index if not exists idx_messages_recipient on public.messages (recipient_id, created_at desc);
+alter table public.messages enable row level security;
+drop policy if exists messages_read on public.messages;
+create policy messages_read on public.messages for select to authenticated using (
+  recipient_id is null or sender_id = auth.uid() or recipient_id = auth.uid()
+);
+drop policy if exists messages_insert on public.messages;
+create policy messages_insert on public.messages for insert to authenticated with check (sender_id = auth.uid());
+drop policy if exists messages_delete on public.messages;
+create policy messages_delete on public.messages for delete to authenticated using (
+  sender_id = auth.uid() or public.is_admin(auth.uid())
+);
+
+-- ============ TOPLANTILAR (canlı WebRTC odası) ============
+create table if not exists public.meetings (
+  id uuid primary key default gen_random_uuid(),
+  title text not null default 'Toplantı',
+  started_by uuid not null references public.profiles(id) on delete cascade,
+  last_ping timestamptz not null default now(), -- canlılık göstergesi (30 sn'de bir)
+  ended_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.meetings enable row level security;
+drop policy if exists meetings_read on public.meetings;
+create policy meetings_read on public.meetings for select to authenticated using (true);
+drop policy if exists meetings_insert on public.meetings;
+create policy meetings_insert on public.meetings for insert to authenticated with check (started_by = auth.uid());
+drop policy if exists meetings_update on public.meetings;
+create policy meetings_update on public.meetings for update to authenticated
+  using (started_by = auth.uid() or public.is_admin(auth.uid()))
+  with check (started_by = auth.uid() or public.is_admin(auth.uid()));
+
+do $$
+begin
+  begin
+    alter publication supabase_realtime add table public.messages;
+  exception when others then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.meetings;
+  exception when others then null;
+  end;
+end $$;

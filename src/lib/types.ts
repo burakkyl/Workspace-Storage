@@ -107,3 +107,22 @@ export type DocBody = {
   storage_path: string | null;
   updated_at: string;
 };
+
+/** Özel mesaj (recipient null = Genel duyuru) */
+export type Message = {
+  id: string;
+  sender_id: string;
+  recipient_id: string | null;
+  body: string;
+  created_at: string;
+};
+
+/** Canlı toplantı odası (WebRTC) */
+export type Meeting = {
+  id: string;
+  title: string;
+  started_by: string;
+  last_ping: string;
+  ended_at: string | null;
+  created_at: string;
+};

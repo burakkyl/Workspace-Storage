@@ -16,6 +16,8 @@ import type {
   DocBody,
   DocMeta,
   Invitation,
+  Meeting,
+  Message,
   Profile,
   Project,
   Role,
@@ -66,6 +68,8 @@ type WorkspaceContextValue = {
   bodies: Record<string, DocBody>;
   invitations: Invitation[];
   projects: Project[];
+  messages: Message[];
+  meetings: Meeting[];
   online: string[];
   toasts: ToastItem[];
   toast: (message: string, kind?: 'ok' | 'error') => void;
@@ -112,6 +116,13 @@ type WorkspaceContextValue = {
   ) => Promise<boolean>;
   deleteProject: (id: string) => Promise<void>;
   signedUrl: (body: DocBody) => Promise<string | null>;
+  sendMessage: (
+    recipientId: string | null,
+    body: string,
+  ) => Promise<boolean>;
+  startMeeting: (title: string) => Promise<string | null>;
+  endMeeting: (id: string) => Promise<void>;
+  pingMeeting: (id: string) => Promise<void>;
   createInvite: (roleId: string, note: string) => Promise<string | null>;
   revokeInvite: (id: string) => Promise<void>;
   claimInvite: (code: string, fullName: string) => Promise<string | null>;
@@ -154,6 +165,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [bodies, setBodies] = useState<Record<string, DocBody>>({});
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [online, setOnline] = useState<string[]>([]);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -178,6 +191,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       b,
       inv,
       pj,
+      msg,
+      mtg,
     ] = await Promise.all([
       supabase.from('roles').select('*').order('created_at'),
       supabase.from('profiles').select('*').order('created_at'),
@@ -199,6 +214,15 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         .select('*')
         .order('created_at', { ascending: false }),
       supabase.from('projects').select('*').order('created_at'),
+      supabase
+        .from('messages')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(1000),
+      supabase
+        .from('meetings')
+        .select('*')
+        .order('created_at', { ascending: false }),
     ]);
 
     if (r.data) setRoles(r.data as Role[]);
@@ -215,6 +239,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }
     if (inv.data) setInvitations(inv.data as Invitation[]);
     if (pj.data) setProjects(pj.data as Project[]);
+    if (msg.data) setMessages(msg.data as Message[]);
+    if (mtg.data) setMeetings(mtg.data as Meeting[]);
   }, []);
 
   const refreshRef = useRef(refresh);
@@ -252,6 +278,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setBodies({});
       setInvitations([]);
       setProjects([]);
+      setMessages([]);
+      setMeetings([]);
       setOnline([]);
       setLoading(false);
       return;
@@ -722,8 +750,59 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     if (!body.storage_path) return null;
     const { data } = await supabase.storage
       .from('documents')
-      .createSignedUrl(body.storage_path, 3600);
+      .createSignedUrl(body.storage_path, 604800); // 7 gün — önizlemeler için
     return data?.signedUrl ?? null;
+  }, []);
+
+  const sendMessage = useCallback(
+    async (recipientId: string | null, body: string) => {
+      const text = body.trim();
+      if (!text || !me) return false;
+      const { error } = await supabase.from('messages').insert({
+        sender_id: me.id,
+        recipient_id: recipientId,
+        body: text,
+      });
+      if (error) return fail(error, 'Mesaj gönderilemedi.');
+      await refreshRef.current();
+      return true;
+    },
+    [fail, me],
+  );
+
+  const startMeeting = useCallback(
+    async (title: string) => {
+      if (!me) return null;
+      const { data, error } = await supabase
+        .from('meetings')
+        .insert({ title: title.trim() || 'Toplantı', started_by: me.id })
+        .select('id')
+        .maybeSingle();
+      if (error) return fail(error, 'Toplantı başlatılamadı.');
+      await refreshRef.current();
+      return (data?.id as string | undefined) ?? null;
+    },
+    [fail, me],
+  );
+
+  const endMeeting = useCallback(
+    async (id: string) => {
+      const { error } = await supabase
+        .from('meetings')
+        .update({ ended_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) return fail(error, 'Toplantı bitirilemedi.');
+      await refreshRef.current();
+    },
+    [fail],
+  );
+
+  const pingMeeting = useCallback(async (id: string) => {
+    await supabase
+      .from('meetings')
+      .update({ last_ping: new Date().toISOString() })
+      .eq('id', id)
+      .then(() => undefined);
   }, []);
 
   const createInvite = useCallback(
@@ -885,6 +964,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     bodies,
     invitations,
     projects,
+    messages,
+    meetings,
     online,
     toasts,
     toast,
@@ -910,6 +991,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     updateProject,
     deleteProject,
     signedUrl,
+    sendMessage,
+    startMeeting,
+    endMeeting,
+    pingMeeting,
     createInvite,
     revokeInvite,
     claimInvite,

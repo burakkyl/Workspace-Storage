@@ -9,8 +9,10 @@ import {
   FolderKanban,
   ListChecks,
   LogOut,
+  MessageSquare,
   Plug,
   ShieldHalf,
+  Video,
 } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
 import { Avatar, RoleBadge, Spinner } from '@/components/ui';
@@ -24,9 +26,11 @@ const navItems: {
   icon: typeof Plug;
 }[] = [
   { href: '/app', label: 'Projeler', icon: FolderKanban },
+  { href: '/app/messages', label: 'Mesajlar', icon: MessageSquare },
   { href: '/app/tasks', label: 'İşler', icon: ListChecks },
   { href: '/app/agenda', label: 'Ajanda', icon: CalendarDays },
   { href: '/app/documents', label: 'Belgeler', icon: FileText },
+  { href: '/app/meetings', label: 'Toplantı', icon: Video },
   { href: '/app/connections', label: 'Bağlantılar', short: 'Bağlantı', icon: Plug },
 ];
 
@@ -47,7 +51,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { loading, session, me, myRole, online, profiles, signOut, isAdmin } =
+  const { loading, session, me, myRole, online, profiles, meetings, signOut, isAdmin } =
     useWorkspace();
 
   useEffect(() => {
@@ -135,6 +139,13 @@ function AppShell({ children }: { children: React.ReactNode }) {
     href === '/app' ? pathname === '/app' : pathname.startsWith(href);
 
   const onlineHere = online.filter((id) => profiles.some((p) => p.id === id));
+
+  // canlı toplantı (son 2 dakikada ping almış, bitirilmemiş)
+  const liveMeeting = meetings.find(
+    (m) =>
+      !m.ended_at &&
+      Date.now() - new Date(m.last_ping).getTime() < 120_000,
+  );
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -239,6 +250,29 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* main */}
       <main className="min-h-screen px-4 pt-20 pb-24 md:px-8 md:pt-8 md:pb-10 md:pl-72">
+        {liveMeeting ? (
+          <Link
+            href={`/app/meetings?room=${liveMeeting.id}`}
+            className="mb-4 flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 transition hover:border-rose-300 hover:bg-rose-100"
+          >
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-extrabold text-rose-800">
+                Canlı toplantı: {liveMeeting.title}
+              </p>
+              <p className="text-xs font-semibold text-rose-600">
+                Ekip bağlandı — sen de katıl
+              </p>
+            </div>
+            <span className="shrink-0 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
+              Katıl
+            </span>
+          </Link>
+        ) : null}
+
         {children}
       </main>
 
@@ -252,10 +286,10 @@ function AppShell({ children }: { children: React.ReactNode }) {
         <div
           className="grid"
           style={{
-            gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0,1fr))`,
+            gridTemplateColumns: `repeat(${Math.min(items.length, 5)}, minmax(0,1fr))`,
           }}
         >
-          {items.slice(0, 4).map((item) => (
+          {items.slice(0, 5).map((item) => (
             <Link
               key={item.href}
               href={item.href}

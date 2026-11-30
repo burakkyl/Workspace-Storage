@@ -1,25 +1,106 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Download,
+  ExternalLink,
   FileText,
   FolderKanban,
   Lock,
   ShieldCheck,
   StickyNote,
 } from 'lucide-react';
-import { Avatar, btnGhost, btnPrimary, RoleBadge } from '@/components/ui';
+import { Avatar, btnGhost, btnPrimary, RoleBadge, Spinner } from '@/components/ui';
 import { canViewDoc, useWorkspace } from '@/lib/store';
 import type { DocMeta } from '@/lib/types';
 import { cn, formatDay, formatSize } from '@/lib/utils';
+
+type PreviewKind = 'image' | 'pdf' | 'video' | 'audio' | 'office' | 'text' | 'none';
+
+const OFFICE_EXT = [
+  'doc', 'docx', 'dot', 'dotx', 'xls', 'xlsx', 'xlsm', 'xlt',
+  'ppt', 'pptx', 'pps', 'ppsx', 'csv', 'pub', 'vsd', 'vsdx',
+];
+const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif'];
+const VIDEO_EXT = ['mp4', 'webm', 'ogg', 'mov', 'm4v'];
+const AUDIO_EXT = ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'];
+const TEXT_EXT = ['txt', 'log', 'md', 'json', 'xml', 'ini', 'cfg', 'yml', 'yaml'];
+const CAD_EXT = [
+  'dwg', 'dxf', 'dgn', 'step', 'stp', 'iges', 'igs', 'ifc',
+  'rvt', 'skp', '3dm', 'f3d', 'sat', 'x_t',
+];
+
+function detectPreview(name: string, mime: string): PreviewKind {
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  if (mime.startsWith('image/') || IMAGE_EXT.includes(ext)) return 'image';
+  if (mime === 'application/pdf' || ext === 'pdf') return 'pdf';
+  if (mime.startsWith('video/') || VIDEO_EXT.includes(ext)) return 'video';
+  if (mime.startsWith('audio/') || AUDIO_EXT.includes(ext)) return 'audio';
+  if (
+    OFFICE_EXT.includes(ext) ||
+    mime.includes('word') ||
+    mime.includes('sheet') ||
+    mime.includes('presentation') ||
+    mime.includes('officedocument')
+  ) {
+    return 'office';
+  }
+  if (TEXT_EXT.includes(ext)) return 'text';
+  return 'none';
+}
+
+function isCad(name: string) {
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  return CAD_EXT.includes(ext);
+}
 
 export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void }) {
   const { bodies, signedUrl, me, myRole, roles, profiles, projects, toast } =
     useWorkspace();
   const [downloading, setDownloading] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  const [textBody, setTextBody] = useState<string | null>(null);
   const body = bodies[doc.id];
   const allowed = canViewDoc(doc, me, myRole);
+
+  const previewKind: PreviewKind =
+    body?.storage_path && allowed ? detectPreview(doc.name, doc.mime) : 'none';
+
+  // önizleme için uzun ömürlü imzalı URL
+  useEffect(() => {
+    let alive = true;
+    if (allowed && body?.storage_path) {
+      void signedUrl(body).then((u) => {
+        if (alive) setUrl(u);
+      });
+    } else {
+      setUrl(null);
+    }
+    return () => {
+      alive = false;
+    };
+  }, [allowed, body, signedUrl]);
+
+  // düz metin dosyaları: çekip göster
+  useEffect(() => {
+    let alive = true;
+    if (previewKind === 'text' && url) {
+      setTextBody(null);
+      fetch(url)
+        .then((r) => r.text())
+        .then((t) => {
+          if (alive) setTextBody(t.slice(0, 200_000));
+        })
+        .catch(() => {
+          if (alive) setTextBody('Dosya okunamadı.');
+        });
+    } else {
+      setTextBody(null);
+    }
+    return () => {
+      alive = false;
+    };
+  }, [previewKind, url]);
   const owner = profiles.find((p) => p.id === doc.owner_id);
   const roleById = useMemo(
     () => Object.fromEntries(roles.map((r) => [r.id, r])),
@@ -116,20 +197,91 @@ export function DocViewer({ doc, onClose }: { doc: DocMeta; onClose: () => void 
       ) : (
         <>
           {body?.storage_path ? (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center">
-              <FileText size={30} className="text-indigo-500" />
-              <div>
-                <p className="text-sm font-bold text-slate-700">{doc.name}</p>
-                <p className="text-xs text-slate-400">{formatSize(doc.size)} · {doc.mime}</p>
+            <div className="space-y-3">
+              {/* ---- önizleme ---- */}
+              {previewKind !== 'none' && url ? (
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                  {previewKind === 'image' ? (
+                    <img
+                      src={url}
+                      alt={doc.name}
+                      className="max-h-[55vh] w-full object-contain p-2"
+                    />
+                  ) : null}
+                  {previewKind === 'pdf' ? (
+                    <iframe
+                      src={url}
+                      title={doc.name}
+                      className="h-[55vh] w-full bg-white"
+                    />
+                  ) : null}
+                  {previewKind === 'video' ? (
+                    <video
+                      src={url}
+                      controls
+                      playsInline
+                      className="max-h-[55vh] w-full bg-black"
+                    />
+                  ) : null}
+                  {previewKind === 'audio' ? (
+                    <audio src={url} controls className="w-full p-4" />
+                  ) : null}
+                  {previewKind === 'office' ? (
+                    <iframe
+                      src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`}
+                      title={doc.name}
+                      className="h-[60vh] w-full bg-white"
+                    />
+                  ) : null}
+                  {previewKind === 'text' ? (
+                    textBody === null ? (
+                      <div className="flex h-40 items-center justify-center">
+                        <Spinner label="Yükleniyor…" />
+                      </div>
+                    ) : (
+                      <pre className="doc-content max-h-[55vh] overflow-auto whitespace-pre-wrap break-words p-4 text-[13px] leading-relaxed text-slate-700">
+                        {textBody}
+                      </pre>
+                    )
+                  ) : null}
+                </div>
+              ) : (
+                /* ---- önizleme yok: indirme kartı ---- */
+                <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+                  <FileText size={30} className="text-indigo-500" />
+                  <div>
+                    <p className="text-sm font-bold text-slate-700">{doc.name}</p>
+                    <p className="text-xs text-slate-400">
+                      {formatSize(doc.size)} · {doc.mime || 'dosya'}
+                    </p>
+                    <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-slate-500">
+                      {isCad(doc.name)
+                        ? 'CAD/3D dosyası (DWG, STEP, IFC…) tarayıcıda önizlenemiyor — indirip AutoCAD/Revit gibi programda açın.'
+                        : 'Bu format için tarayıcı önizlemesi yok — indirip açabilirsiniz.'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* ---- işlemler ---- */}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={download}
+                  disabled={downloading}
+                  className={cn(btnPrimary, 'flex-1 justify-center sm:flex-none')}
+                >
+                  <Download size={16} />
+                  {downloading ? 'Hazırlanıyor…' : 'İndir'}
+                </button>
+                {url ? (
+                  <button
+                    onClick={() => window.open(url, '_blank', 'noopener')}
+                    className={cn(btnGhost, 'flex-1 justify-center sm:flex-none')}
+                  >
+                    <ExternalLink size={15} /> Yeni sekmede aç
+                  </button>
+                ) : null}
               </div>
-              <button
-                onClick={download}
-                disabled={downloading}
-                className={cn(btnPrimary, 'w-full sm:w-auto')}
-              >
-                <Download size={16} />
-                {downloading ? 'Hazırlanıyor…' : 'Dosyayı aç / indir'}
-              </button>
             </div>
           ) : null}
 
