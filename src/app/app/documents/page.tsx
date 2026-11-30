@@ -1,9 +1,8 @@
 'use client';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
-  FileLock2,
   FileText,
-  Lock,
   Plus,
   Search,
   ShieldCheck,
@@ -39,12 +38,17 @@ export default function DocumentsPage() {
     setDocumentRoles,
     setDocumentProject,
     deleteDocument,
+    trashDocument,
+    restoreDocument,
     projects,
+    toast,
   } = useWorkspace();
 
   const [query, setQuery] = useState('');
   const [viewDoc, setViewDoc] = useState<DocMeta | null>(null);
   const [manageDoc, setManageDoc] = useState<DocMeta | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<DocMeta | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteForm, setNoteForm] = useState({ name: '', content: '' });
   const [noteRoles, setNoteRoles] = useState<string[]>([]);
@@ -57,15 +61,41 @@ export default function DocumentsPage() {
   const [noteProject, setNoteProject] = useState<string>('');
   const [manageProject, setManageProject] = useState<string>('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const searchParams = useSearchParams();
+
+  // Komut paleti / paylaşılan bağlantı: /app/documents?doc=<id>
+  useEffect(() => {
+    const id = searchParams.get('doc');
+    if (!id) return;
+    const hit = documents.find((d) => d.id === id);
+    if (hit && canViewDoc(hit, me, myRole)) setViewDoc(hit);
+  }, [searchParams, documents, me, myRole]);
 
   const roleById = useMemo(
     () => Object.fromEntries(roles.map((r) => [r.id, r])),
     [roles],
   );
 
+  // Sunucu (RLS) erişilemeyen belgeleri zaten döndürmez; yine de istemci
+  // tarafında süzüyoruz — eski/önbellekli kayıtlarda kilitli kart görünmesin.
+  const accessibleDocs = useMemo(
+    () => documents.filter((d) => canViewDoc(d, me, myRole)),
+    [documents, me, myRole],
+  );
+
+  const trashedDocs = useMemo(
+    () => accessibleDocs.filter((d) => Boolean(d.trashed_at)),
+    [accessibleDocs],
+  );
+
+  const visibleDocs = useMemo(
+    () => accessibleDocs.filter((d) => !d.trashed_at),
+    [accessibleDocs],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr-TR');
-    return documents.filter((d) => {
+    return visibleDocs.filter((d) => {
       if (projectFilter === 'general' && d.project_id !== null) return false;
       if (
         projectFilter !== 'all' &&
@@ -76,7 +106,7 @@ export default function DocumentsPage() {
       if (!q) return true;
       return d.name.toLocaleLowerCase('tr-TR').includes(q);
     });
-  }, [documents, query, projectFilter]);
+  }, [visibleDocs, query, projectFilter]);
 
   const projectNameOf = (pid: string | null) =>
     pid ? (projects.find((p) => p.id === pid)?.name ?? 'Proje') : 'Genel';
@@ -128,8 +158,7 @@ export default function DocumentsPage() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Belgeler</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Ekip belgeleri. Kilitli belgeler herkese görünür, içeriği yalnızca
-            yetkili rollere açıktır.
+            Ekip belgeleri. Yalnızca erişimin olan belgeler listelenir; diğerleri hiç görünmez.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -161,6 +190,7 @@ export default function DocumentsPage() {
             ref={fileRef}
             type="file"
             className="hidden"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.gif,.svg,.zip,.dwg,.dxf,.glb"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) handleFile(f);
@@ -174,7 +204,7 @@ export default function DocumentsPage() {
         <div className="relative w-full max-w-xs">
           <Search
             size={16}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
           />
           <input
             className={cn(inputCls, 'pl-10')}
@@ -189,22 +219,22 @@ export default function DocumentsPage() {
             className={cn(
               'shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition',
               projectFilter === 'all'
-                ? 'border-indigo-600 bg-indigo-600 text-white'
+                ? 'border-brand bg-brand text-white'
                 : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
             )}
           >
-            Tümü ({documents.length})
+            Tümü ({visibleDocs.length})
           </button>
           <button
             onClick={() => setProjectFilter('general')}
             className={cn(
               'shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition',
               projectFilter === 'general'
-                ? 'border-indigo-600 bg-indigo-600 text-white'
+                ? 'border-brand bg-brand text-white'
                 : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
             )}
           >
-            Genel ({documents.filter((d) => !d.project_id).length})
+            Genel ({visibleDocs.filter((d) => !d.project_id).length})
           </button>
           {projects.map((p) => (
             <button
@@ -213,7 +243,7 @@ export default function DocumentsPage() {
               className={cn(
                 'flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition',
                 projectFilter === p.id
-                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  ? 'border-brand bg-brand text-white'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
               )}
             >
@@ -221,9 +251,21 @@ export default function DocumentsPage() {
                 className="h-2 w-2 rounded-full"
                 style={{ background: p.color }}
               />
-              {p.name} ({documents.filter((d) => d.project_id === p.id).length})
+              {p.name} ({visibleDocs.filter((d) => d.project_id === p.id).length})
             </button>
           ))}
+          <button
+            onClick={() => setTrashOpen(true)}
+            disabled={trashedDocs.length === 0}
+            className={cn(
+              'ml-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-40',
+              trashedDocs.length > 0
+                ? 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                : 'border-slate-200 bg-white text-slate-400',
+            )}
+          >
+            <Trash2 size={13} /> Çöp kutusu ({trashedDocs.length})
+          </button>
         </div>
       </div>
 
@@ -246,7 +288,6 @@ export default function DocumentsPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((d) => {
-            const allowed = canViewDoc(d, me, myRole);
             const owner = profiles.find((p) => p.id === d.owner_id);
             const canManage = d.owner_id === me?.id || !!myRole?.is_admin;
             const allowedRoles = (d.allowed_role_ids ?? [])
@@ -258,7 +299,6 @@ export default function DocumentsPage() {
                 className={cn(
                   cardCls,
                   'group relative flex flex-col p-4 transition hover:-translate-y-0.5 hover:shadow-md',
-                  !allowed && 'border-rose-100 bg-gradient-to-br from-rose-50/60 to-white',
                 )}
               >
                 <button
@@ -268,16 +308,12 @@ export default function DocumentsPage() {
                   <span
                     className={cn(
                       'flex h-11 w-11 items-center justify-center rounded-xl',
-                      !allowed
-                        ? 'bg-rose-100 text-rose-500'
-                        : d.kind === 'note'
-                          ? 'bg-amber-50 text-amber-600'
-                          : 'bg-indigo-50 text-indigo-600',
+                      d.kind === 'note'
+                        ? 'bg-amber-50 text-amber-600'
+                        : 'bg-brand-soft text-brand',
                     )}
                   >
-                    {!allowed ? (
-                      <FileLock2 size={20} />
-                    ) : d.kind === 'note' ? (
+                    {d.kind === 'note' ? (
                       <StickyNote size={20} />
                     ) : (
                       <FileText size={20} />
@@ -287,7 +323,7 @@ export default function DocumentsPage() {
                     <span className="block truncate text-sm font-extrabold text-slate-800">
                       {d.name}
                     </span>
-                  <span className="mt-1 block text-[11px] font-semibold text-slate-400">
+                  <span className="mt-1 block text-[11px] font-semibold text-muted">
                     {d.kind === 'note' ? 'Not' : formatSize(d.size)} ·{' '}
                     {formatDay(d.created_at)}
                   </span>
@@ -307,7 +343,7 @@ export default function DocumentsPage() {
                   <span className="flex w-full flex-wrap items-center gap-1.5">
                     {allowedRoles.length === 0 ? (
                       <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                        Herkese açık
+                        Tüm roller
                       </span>
                     ) : (
                       allowedRoles.slice(0, 2).map((r) => (
@@ -315,13 +351,8 @@ export default function DocumentsPage() {
                       ))
                     )}
                     {(allowedRoles.length ?? 0) > 2 ? (
-                      <span className="text-[10px] font-bold text-slate-400">
+                      <span className="text-[10px] font-bold text-muted">
                         +{allowedRoles.length - 2}
-                      </span>
-                    ) : null}
-                    {!allowed ? (
-                      <span className="flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-600">
-                        <Lock size={10} /> Kilitli
                       </span>
                     ) : null}
                   </span>
@@ -340,13 +371,13 @@ export default function DocumentsPage() {
                   {canManage ? (
                     <button
                       onClick={() => openManage(d)}
-                      className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-indigo-600 transition hover:bg-indigo-50"
+                      className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand-soft"
                     >
                       <ShieldCheck size={13} /> Erişim
                     </button>
                   ) : (
                     <span className="text-[10px] font-semibold text-slate-300">
-                      {allowed ? 'görüntülü' : 'kapalı'}
+                      görüntülü
                     </span>
                   )}
                 </div>
@@ -409,12 +440,14 @@ export default function DocumentsPage() {
         {manageDoc ? (
           <div className="space-y-4">
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-indigo-600 shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-brand shadow-sm">
                 {manageDoc.kind === 'note' ? <StickyNote size={16} /> : <FileText size={16} />}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-800">{manageDoc.name}</p>
-                <p className="text-[11px] text-slate-400">Kimler görebilir?</p>
+                <p className="text-[11px] text-muted">
+                  Bu belgeyi hangi roller görebilir? Listede olmayanlar hiç görmez.
+                </p>
               </div>
             </div>
             <Field label="Proje">
@@ -443,17 +476,93 @@ export default function DocumentsPage() {
               <button
                 className={cn(btnGhost, 'text-rose-600')}
                 onClick={async () => {
-                  if (
-                    !window.confirm(
-                      'Bu belge silinecek. Emin misiniz? Bu işlem geri alınamaz.',
-                    )
-                  )
-                    return;
-                  await deleteDocument(manageDoc);
+                  await trashDocument(manageDoc);
                   setManageDoc(null);
+                  toast('Belge çöp kutusuna taşındı (30 gün geri alınabilir).');
                 }}
               >
-                <Trash2 size={15} /> Sil
+                <Trash2 size={15} /> Çöp kutusuna taşı
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      {/* çöp kutusu */}
+      <Modal open={trashOpen} onClose={() => setTrashOpen(false)} title="Çöp kutusu">
+        <div className="space-y-3">
+          <p className="text-xs leading-relaxed text-muted">
+            Silinen belgeler 30 gün burada bekler. Bu süre içinde geri
+            getirebilirsin; sonrasında kalıcı olarak silinir.
+          </p>
+          {trashedDocs.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3.5 py-6 text-center text-xs text-muted">
+              Çöp kutusu boş.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {trashedDocs.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                    <FileText size={15} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-ink">{d.name}</span>
+                    <span className="block text-[11px] text-muted">
+                      {d.trashed_at
+                        ? `Silindi: ${formatDay(d.trashed_at)}`
+                        : 'Çöp kutusunda'}
+                    </span>
+                  </span>
+                  <button
+                    onClick={() => void restoreDocument(d)}
+                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    Geri getir
+                  </button>
+                  <button
+                    onClick={() => setConfirmDelete(d)}
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-bold text-rose-600 transition hover:bg-rose-50"
+                  >
+                    Kalıcı sil
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Modal>
+
+      {/* kalıcı silme onayı */}
+      <Modal
+        open={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title="Kalıcı olarak silinsin mi?"
+      >
+        {confirmDelete ? (
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-slate-600">
+              <strong className="font-bold">{confirmDelete.name}</strong> ve dosyası
+              kalıcı olarak silinecek. Bu işlem geri alınamaz.
+            </p>
+            <div className="flex gap-2">
+              <button
+                className={cn(btnPrimary, 'flex-1')}
+                onClick={async () => {
+                  await deleteDocument(confirmDelete);
+                  setConfirmDelete(null);
+                }}
+              >
+                Evet, kalıcı sil
+              </button>
+              <button
+                className={btnGhost}
+                onClick={() => setConfirmDelete(null)}
+              >
+                Vazgeç
               </button>
             </div>
           </div>
@@ -491,14 +600,15 @@ function RoleCheckboxes({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+        <span className="text-xs font-extrabold uppercase tracking-wider text-muted">
           İzin verilen roller
         </span>
         <button
           onClick={() => onChange([])}
-          className="text-[11px] font-bold text-indigo-600 hover:underline"
+          className="text-[11px] font-bold text-brand hover:underline"
+          title="Rol listesini boşaltır: belge tüm rollere açılır"
         >
-          Herkese açık yap
+          Tüm rollere aç
         </button>
       </div>
       <div className="space-y-2">
@@ -510,7 +620,7 @@ function RoleCheckboxes({
               className={cn(
                 'flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition',
                 on
-                  ? 'border-indigo-300 bg-indigo-50'
+                  ? 'border-brand/40 bg-brand-soft'
                   : 'border-slate-200 bg-white hover:border-slate-300',
               )}
             >
@@ -518,7 +628,7 @@ function RoleCheckboxes({
                 type="checkbox"
                 checked={on}
                 onChange={() => toggle(r.id)}
-                className="h-4 w-4 rounded accent-indigo-600"
+                className="h-4 w-4 rounded accent-brand"
               />
               <span
                 className="h-2.5 w-2.5 rounded-full"
@@ -526,15 +636,15 @@ function RoleCheckboxes({
               />
               <span className="flex-1 text-sm font-bold text-slate-700">{r.name}</span>
               {r.is_admin ? (
-                <span className="text-[10px] font-bold text-slate-400">YÖNETİCİ</span>
+                <span className="text-[10px] font-bold text-muted">YÖNETİCİ</span>
               ) : null}
             </label>
           );
         })}
       </div>
-      <p className="text-[11px] text-slate-400">
+      <p className="text-[11px] text-muted">
         Seçili rol yoksa belge <strong>herkese açık</strong> olur. Seçili rollerin
-        dışındaki üyeler belgeyi kilitli görür.
+        dışındaki üyelere belge hiç görünmez.
       </p>
     </div>
   );

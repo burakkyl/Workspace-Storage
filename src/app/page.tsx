@@ -29,8 +29,8 @@ const features = [
   },
   {
     icon: FileLock2,
-    title: 'Rol bazlı kilitli belgeler',
-    text: 'Belge yalnızca seçilen rollere açılır; diğerleri kilitli görür.',
+    title: 'Rol bazlı korumalı belgeler',
+    text: 'Belge yalnızca seçilen rollere açılır; diğerleri hiç görmez.',
   },
   {
     icon: ListChecks,
@@ -92,7 +92,7 @@ export default function LandingPage() {
           </nav>
           <a
             href="#giris"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-sm shadow-indigo-600/25 transition hover:bg-indigo-500"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm shadow-brand/25 transition hover:bg-brand/90"
           >
             Odaya gir <ArrowRight size={15} />
           </a>
@@ -103,12 +103,12 @@ export default function LandingPage() {
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.10),transparent_55%)]" />
         <div className="relative mx-auto max-w-5xl px-4 pt-14 pb-16 text-center sm:px-6 sm:pt-20 sm:pb-20">
-          <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700">
+          <span className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3.5 py-1.5 text-xs font-bold text-brand">
             <Check size={13} /> Web · iOS · Android — tek alan
           </span>
           <h1 className="mx-auto mt-6 max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
             Ekibinizin ortak
-            <span className="text-indigo-600"> çalışma alanı</span>
+            <span className="text-brand"> çalışma alanı</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
             E-posta yok, şifre yok. Yönetici odayı açar ve kurtarma kodunu
@@ -140,7 +140,7 @@ export default function LandingPage() {
               görünümü
             </li>
             <li className="flex items-center gap-1.5">
-              <Check size={14} className="text-emerald-500" /> Kilitli
+              <Check size={14} className="text-emerald-500" /> Rollere özel
               belgeler
             </li>
           </ul>
@@ -159,7 +159,7 @@ export default function LandingPage() {
                 key={s.n}
                 className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-extrabold text-white shadow-sm shadow-indigo-600/30">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-white shadow-sm shadow-brand/30">
                   {s.n}
                 </span>
                 <h3 className="mt-4 text-base font-extrabold">{s.title}</h3>
@@ -186,9 +186,9 @@ export default function LandingPage() {
             {features.map((f) => (
               <div
                 key={f.title}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:shadow-md"
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition hover:border-brand/20 hover:shadow-md"
               >
-                <span className="inline-flex rounded-xl bg-indigo-600/10 p-2.5 text-indigo-600">
+                <span className="inline-flex rounded-xl bg-brand/10 p-2.5 text-brand">
                   <f.icon size={19} strokeWidth={2.25} />
                 </span>
                 <h3 className="mt-3.5 text-sm font-extrabold">{f.title}</h3>

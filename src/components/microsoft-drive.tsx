@@ -67,7 +67,7 @@ const GUIDE_STEPS: { n: string; title: string; body: React.ReactNode }[] = [
           href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
           target="_blank"
           rel="noreferrer"
-          className="font-bold text-indigo-600 underline"
+          className="font-bold text-brand underline"
         >
           portal.azure.com
         </a>{' '}
@@ -298,14 +298,14 @@ export function MicrosoftCard() {
           <p className="text-sm font-extrabold text-slate-800">
             Microsoft bağlantısını kur (Azure kaydı, ~5 dakika)
           </p>
-          <p className="text-[11px] font-semibold text-slate-400">
+          <p className="text-[11px] font-semibold text-muted">
             Bir kez yapılır; sonra ekip Microsoft ile bağlanıp dosya aktarır.
           </p>
         </div>
         <ChevronRight
           size={18}
           className={cn(
-            'shrink-0 text-slate-400 transition',
+            'shrink-0 text-muted transition',
             guideOpen && 'rotate-90',
           )}
         />
@@ -314,7 +314,7 @@ export function MicrosoftCard() {
         <ol className="mt-5 space-y-4 border-t border-slate-100 pt-4">
           {GUIDE_STEPS.map((s) => (
             <li key={s.n} className="flex gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[12px] font-extrabold text-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-[12px] font-extrabold text-white">
                 {s.n}
               </span>
               <div className="min-w-0 text-sm leading-relaxed text-slate-600">
@@ -382,7 +382,7 @@ export function MicrosoftCard() {
           >
             <Plug size={16} /> Microsoft ile bağlan
           </button>
-          <p className="mt-3 text-[11px] text-slate-400">
+          <p className="mt-3 text-[11px] text-muted">
             Microsoft hesabınla giriş yapacaksın; yalnızca seçtiğin dosyalar
             okunur.
           </p>
@@ -396,7 +396,7 @@ export function MicrosoftCard() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-1.5 text-xs font-bold text-slate-400">
+        <p className="flex items-center gap-1.5 text-xs font-bold text-muted">
           <BrandIcon brand="onedrive" size={14} /> OneDrive dosya tarayıcısı
         </p>
         <div className="flex gap-2">
@@ -432,7 +432,7 @@ export function MicrosoftCard() {
         <div className="relative min-w-52 flex-1">
           <Search
             size={15}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
           />
           <input
             className={cn(inputCls, 'pl-9')}
@@ -449,7 +449,7 @@ export function MicrosoftCard() {
               setOnlyOffice(e.target.checked);
               load(path, query);
             }}
-            className="h-4 w-4 accent-indigo-600"
+            className="h-4 w-4 accent-brand"
           />
           Yalnız Office & CAD
         </label>
@@ -465,7 +465,7 @@ export function MicrosoftCard() {
               className={
                 i === path.length - 1
                   ? 'text-slate-800'
-                  : 'hover:text-indigo-600'
+                  : 'hover:text-brand'
               }
             >
               {c.name}
@@ -516,7 +516,7 @@ export function MicrosoftCard() {
                   <div
                     className={cn(
                       'flex items-center gap-3 px-4 py-3 transition',
-                      checked ? 'bg-indigo-50/60' : 'hover:bg-slate-50',
+                      checked ? 'bg-brand-soft/60' : 'hover:bg-slate-50',
                     )}
                   >
                     {isFolder ? (
@@ -531,7 +531,7 @@ export function MicrosoftCard() {
                           <span className="block truncate text-sm font-bold text-slate-800">
                             {item.name}
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-400">
+                          <span className="text-[11px] font-semibold text-muted">
                             Klasör ·{' '}
                             {item.folder?.childCount ?? 0} öğe
                           </span>
@@ -546,8 +546,8 @@ export function MicrosoftCard() {
                           className={cn(
                             'flex h-5 w-5 shrink-0 items-center justify-center rounded border transition',
                             checked
-                              ? 'border-indigo-600 bg-indigo-600 text-white'
-                              : 'border-slate-300 bg-white hover:border-indigo-400',
+                              ? 'border-brand bg-brand text-white'
+                              : 'border-slate-300 bg-white hover:border-brand/40',
                           )}
                         >
                           {checked ? <Check size={13} /> : null}
@@ -566,7 +566,7 @@ export function MicrosoftCard() {
                             <span className="block truncate text-sm font-bold text-slate-800">
                               {item.name}
                             </span>
-                            <span className="text-[11px] font-semibold text-slate-400">
+                            <span className="text-[11px] font-semibold text-muted">
                               {typeof item.size === 'number'
                                 ? formatSize(item.size)
                                 : 'OneDrive'}
@@ -590,15 +590,15 @@ export function MicrosoftCard() {
 
       {/* seçim çubuğu */}
       {selectedList.length > 0 ? (
-        <div className="sticky bottom-20 flex flex-wrap items-center gap-3 rounded-2xl border border-indigo-200 bg-white px-4 py-3 shadow-lg md:bottom-4">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
+        <div className="sticky bottom-20 flex flex-wrap items-center gap-3 rounded-2xl border border-brand/20 bg-white px-4 py-3 shadow-lg md:bottom-4">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
             <Download size={17} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-extrabold text-slate-800">
               {selectedList.length} dosya seçildi
             </p>
-            <p className="truncate text-[11px] font-semibold text-slate-400">
+            <p className="truncate text-[11px] font-semibold text-muted">
               {selectedList.slice(0, 3).map((f) => f.name).join(' · ')}
               {selectedList.length > 3 ? ` +${selectedList.length - 3}` : ''}
             </p>
@@ -661,7 +661,7 @@ export function MicrosoftCard() {
                   </p>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
                     <div
-                      className="h-full rounded-full bg-indigo-600 transition-all"
+                      className="h-full rounded-full bg-brand transition-all"
                       style={{
                         width: `${
                           imp.total ? (imp.done / imp.total) * 100 : 0
@@ -670,7 +670,7 @@ export function MicrosoftCard() {
                     />
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-muted">
                   Dosyalar sırayla indirilip projeye yükleniyor — pencereyi
                   kapatma.
                 </p>
@@ -723,7 +723,7 @@ export function MicrosoftCard() {
                   key={f.id}
                   className="flex items-center gap-2 text-xs font-semibold text-slate-600"
                 >
-                  <FileText size={13} className="shrink-0 text-slate-400" />
+                  <FileText size={13} className="shrink-0 text-muted" />
                   <span className="truncate">{f.name}</span>
                 </li>
               ))}

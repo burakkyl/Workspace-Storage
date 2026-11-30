@@ -99,6 +99,9 @@ export type DocMeta = {
   project_id: string | null;
   created_at: string;
   updated_at: string;
+  /** Dolu ise belge çöp kutusundadır (30 gün sonra kalıcı silinir). */
+  trashed_at?: string | null;
+  trashed_by?: string | null;
 };
 
 export type DocBody = {
@@ -115,6 +118,15 @@ export type Message = {
   recipient_id: string | null;
   body: string;
   created_at: string;
+  /** Mesaja eklenen belge (opsiyonel). */
+  attachment_doc_id?: string | null;
+};
+
+/** Yazışma bazlı okundu bilgisi. */
+export type MessageRead = {
+  member_id: string;
+  peer_id: string;
+  last_read_at: string;
 };
 
 /** Canlı toplantı odası (WebRTC) */

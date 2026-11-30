@@ -112,7 +112,7 @@ export function TokenCard({
         <ChevronDown
           size={18}
           className={cn(
-            'shrink-0 text-slate-400 transition',
+            'shrink-0 text-muted transition',
             open && 'rotate-180',
           )}
         />
@@ -150,7 +150,7 @@ export function TokenCard({
                 </button>
                 {help}
               </div>
-              <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
+              <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
                 <ShieldCheck size={13} className="mt-0.5 shrink-0" />
                 Anahtarlar yalnız bu cihazın tarayıcısında saklanır; sunucuya ve
                 veritabanına gönderilmez.
@@ -189,12 +189,12 @@ export function ErrBox({ msg }: { msg: string }) {
 }
 
 export function LoadingLine({ label }: { label: string }) {
-  return <p className="py-3 text-center text-xs font-bold text-slate-400">{label}</p>;
+  return <p className="py-3 text-center text-xs font-bold text-muted">{label}</p>;
 }
 
 export function EmptyLine({ label }: { label: string }) {
   return (
-    <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3.5 py-4 text-center text-xs text-slate-400">
+    <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3.5 py-4 text-center text-xs text-muted">
       {label}
     </p>
   );
@@ -258,7 +258,7 @@ export function MiniBtn({
       className={cn(
         'rounded-lg px-3 py-1.5 text-xs font-bold transition disabled:opacity-40',
         primary
-          ? 'bg-slate-900 text-white shadow-sm hover:bg-slate-800'
+          ? 'bg-ink text-white shadow-sm hover:bg-slate-800'
           : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900',
       )}
     >

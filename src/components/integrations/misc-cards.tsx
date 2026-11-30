@@ -27,6 +27,7 @@ import {
   type GMailLine,
 } from '@/lib/integrations/google';
 import { genericTest, type GenericCreds } from '@/lib/integrations/generic';
+import { credsAs, type Creds } from '@/lib/integrations/store';
 import { ErrBox, ListRow, MiniBtn, TokenCard } from './card';
 import { cn } from '@/lib/utils';
 import { useWorkspace } from '@/lib/store';
@@ -43,7 +44,7 @@ const G_STEPS = [
           href="https://console.cloud.google.com/apis/credentials"
           target="_blank"
           rel="noreferrer"
-          className="font-bold text-indigo-600 underline"
+          className="font-bold text-brand underline"
         >
           console.cloud.google.com
         </a>{' '}
@@ -228,7 +229,7 @@ export function GoogleCard() {
           <button onClick={() => void connect()} className={btnPrimary}>
             <Plug size={15} /> Google ile bağlan
           </button>
-          <p className="mt-2 text-[11px] text-slate-400">
+          <p className="mt-2 text-[11px] text-muted">
             Takvim, Gmail, Drive ve Slaytlar için yalnızca{' '}
             <strong>okuma</strong> izni istenir.
           </p>
@@ -237,7 +238,7 @@ export function GoogleCard() {
         <div className="space-y-4 border-t border-slate-100 bg-slate-50/60 p-4">
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-              <CalendarDays size={14} className="text-slate-400" /> Önümüzdeki 2
+              <CalendarDays size={14} className="text-muted" /> Önümüzdeki 2
               haftanın takvimi
             </p>
             <MiniBtn onClick={() => void load()}>
@@ -251,7 +252,7 @@ export function GoogleCard() {
           ) : (
             <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
               {events.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-3 text-center text-[11px] text-slate-400">
+                <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-3 text-center text-[11px] text-muted">
                   Önümüzdeplanlaşan etkinlik yok (birincil takvim).
                 </p>
               ) : (
@@ -260,19 +261,19 @@ export function GoogleCard() {
                     key={e.id}
                     title={e.summary || '(başlıksız)'}
                     sub={when(e)}
-                    right={<span className="text-[10px] font-bold text-slate-400">Takvim</span>}
+                    right={<span className="text-[10px] font-bold text-muted">Takvim</span>}
                   />
                 ))
               )}
             </div>
           )}
           <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-            <Mail size={14} className="text-slate-400" /> Gelen kutusu
+            <Mail size={14} className="text-muted" /> Gelen kutusu
             (Gmail)
           </p>
           <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
             {mail.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-3 text-center text-[11px] text-slate-400">
+              <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-3 text-center text-[11px] text-muted">
                 İleti bulunamadı veya Gmail izni verilmedi.
               </p>
             ) : (
@@ -286,7 +287,7 @@ export function GoogleCard() {
                       href="https://mail.google.com"
                       target="_blank"
                       rel="noreferrer"
-                      className="shrink-0 text-slate-400 hover:text-indigo-600"
+                      className="shrink-0 text-muted hover:text-brand"
                     >
                       <ExternalLink size={14} />
                     </a>
@@ -296,12 +297,12 @@ export function GoogleCard() {
             )}
           </div>
           <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-            <Presentation size={14} className="text-slate-400" /> Son sunumlar
+            <Presentation size={14} className="text-muted" /> Son sunumlar
             (Slaytlar)
           </p>
           <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
             {slides.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-3 text-center text-[11px] text-slate-400">
+              <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-3 text-center text-[11px] text-muted">
                 Drive’da sunum dosyası bulunamadı.
               </p>
             ) : (
@@ -320,7 +321,7 @@ export function GoogleCard() {
                         href={f.webViewLink}
                         target="_blank"
                         rel="noreferrer"
-                        className="shrink-0 text-slate-400 hover:text-indigo-600"
+                        className="shrink-0 text-muted hover:text-brand"
                       >
                         <ExternalLink size={14} />
                       </a>
@@ -353,7 +354,9 @@ export function EInvoiceCard() {
         { key: 'path', label: 'Test yolu', placeholder: '/invoices veya /v1/faturalar' },
       ]}
       test={async (c) => {
-        const res = await genericTest(c as unknown as GenericCreds);
+        const gc = credsAs<GenericCreds>(c, ['baseUrl', 'apiKey']);
+        if (!gc) throw new Error('API adresi ve anahtarı gerekli.');
+        const res = await genericTest(gc);
         if (!res.ok) {
           throw new Error(
             `HTTP ${res.status} — adres, yol veya anahtarı kontrol et.`,
@@ -370,12 +373,12 @@ export function EInvoiceCard() {
         </span>
       }
     >
-      {({ creds }) => <GenericResultPanel creds={creds as unknown as GenericCreds} />}
+      {({ creds }) => <GenericResultPanel creds={creds} />}
     </TokenCard>
   );
 }
 
-function GenericResultPanel({ creds }: { creds: GenericCreds }) {
+function GenericResultPanel({ creds }: { creds: Creds }) {
   const [result, setResult] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -384,7 +387,13 @@ function GenericResultPanel({ creds }: { creds: GenericCreds }) {
     setLoading(true);
     setError('');
     try {
-      const res = await genericTest(creds);
+      const gc = credsAs<GenericCreds>(creds, ['baseUrl', 'apiKey']);
+      if (!gc) {
+        setError('API adresi ve anahtarı eksik.');
+        setLoading(false);
+        return;
+      }
+      const res = await genericTest(gc);
       setResult(
         `HTTP ${res.status}\n\n${res.body || '(boş yanıt)'}`.slice(0, 4000),
       );
@@ -405,7 +414,7 @@ function GenericResultPanel({ creds }: { creds: GenericCreds }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+        <p className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
           {creds.name || 'API'} yanıtı
         </p>
         <MiniBtn onClick={() => void run()}>
@@ -469,7 +478,7 @@ export function DesktopAppsCard() {
           <strong>Belgeler’den .blend / .skp dosyasını indir → programda aç</strong>.
           OneDrive bağlıysa dosyayı oradan aktarabilirsin. (Dosya paylaşımı,
           sahiplik ve önizleme zaten uygulama içinde.){' '}
-          <Layers size={12} className="inline text-slate-400" />
+          <Layers size={12} className="inline text-muted" />
         </p>
       </div>
     </div>

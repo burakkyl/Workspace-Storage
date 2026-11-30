@@ -11,10 +11,13 @@ import {
   LogOut,
   MessageSquare,
   Plug,
+  Search,
   ShieldHalf,
   Video,
 } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
+import { CommandMenu } from '@/components/command-menu';
+import { OfflineBanner } from '@/components/offline-banner';
 import { Avatar, RoleBadge, Spinner } from '@/components/ui';
 import { useWorkspace } from '@/lib/store';
 import { cn } from '@/lib/utils';
@@ -112,7 +115,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mt-6 flex flex-col gap-2">
             <button
               onClick={() => router.replace('/')}
-              className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand/90"
             >
               Ana sayfaya dön
             </button>
@@ -155,14 +158,18 @@ function AppShell({ children }: { children: React.ReactNode }) {
           <BrandMark size={32} />
           <div className="leading-tight">
             <p className="text-[15px] font-extrabold tracking-tight">Ortak Alan</p>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
               çalışma alanı
             </p>
           </div>
         </div>
 
+        <div className="px-3 pt-3">
+          <CommandMenu />
+        </div>
+
         <nav className="flex-1 space-y-1 px-3 py-4">
-          <p className="px-3.5 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+          <p className="px-3.5 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-muted">
             Menü
           </p>
           {items.map((item) => (
@@ -172,7 +179,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition',
                 isActive(item.href)
-                  ? 'bg-indigo-600 font-bold text-white shadow-sm shadow-indigo-600/30'
+                  ? 'bg-brand font-bold text-white shadow-sm shadow-brand/30'
                   : 'font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900',
               )}
             >
@@ -225,12 +232,24 @@ function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* mobile header */}
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur md:hidden">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 backdrop-blur md:hidden">
         <Link href="/app" className="flex items-center gap-2">
           <BrandMark size={28} />
           <span className="text-[15px] font-extrabold tracking-tight">Ortak Alan</span>
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              // Mobilde arama: aynı palet, klavye kısayolu olmadan
+              document.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }),
+              );
+            }}
+            aria-label="Ara"
+            className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
+          >
+            <Search size={18} />
+          </button>
           <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             {onlineHere.length} çevrimiçi
@@ -250,6 +269,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* main */}
       <main className="min-h-screen px-4 pt-20 pb-24 md:px-8 md:pt-8 md:pb-10 md:pl-72">
+        <OfflineBanner />
         {liveMeeting ? (
           <Link
             href={`/app/meetings?room=${liveMeeting.id}`}
@@ -296,8 +316,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex flex-col items-center gap-0.5 px-1 py-2.5 text-[10px] font-bold transition',
                 isActive(item.href)
-                  ? 'text-indigo-600'
-                  : 'text-slate-400 hover:text-slate-600',
+                  ? 'text-brand'
+                  : 'text-muted hover:text-slate-600',
               )}
             >
               <item.icon size={20} strokeWidth={isActive(item.href) ? 2.5 : 2} />
@@ -305,7 +325,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
               <span
                 className={cn(
                   'mt-0.5 h-1 w-1 rounded-full',
-                  isActive(item.href) ? 'bg-indigo-600' : 'bg-transparent',
+                  isActive(item.href) ? 'bg-brand' : 'bg-transparent',
                 )}
               />
             </Link>

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     template: '%s · Ortak Alan',
   },
   description:
-    'Yöneticinin açtığı ortak workspace: herkesin kendi alanı, canlı ekip görünümü, roller, kilitli belgeler, işler ve ajanda. Web, iOS ve Android için.',
+    'Yöneticinin açtığı ortak workspace: herkesin kendi alanı, canlı ekip görünümü, roller, erişimi kısıtlı belgeler, işler ve ajanda. Web, iOS ve Android için.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,

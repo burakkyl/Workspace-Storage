@@ -262,8 +262,8 @@ export function EntryForm() {
         </p>
 
         {recoveryCode ? (
-          <div className="mt-4 rounded-2xl border-2 border-indigo-300 bg-indigo-50 p-4 text-left shadow-sm">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
+          <div className="mt-4 rounded-2xl border-2 border-brand/40 bg-brand-soft p-4 text-left shadow-sm">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand">
               🔑 Kurtarma kodunu kaydet — bu ekranı bir daha göremezsin
             </p>
             <div className="mt-2 flex items-center gap-2">
@@ -353,7 +353,7 @@ export function EntryForm() {
           className={cn(
             'flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm transition',
             tab === 'open'
-              ? 'bg-white font-bold text-indigo-700 shadow-sm'
+              ? 'bg-white font-bold text-brand shadow-sm'
               : 'font-semibold text-slate-500 hover:text-slate-700',
           )}
         >
@@ -368,7 +368,7 @@ export function EntryForm() {
           className={cn(
             'flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm transition',
             tab === 'join'
-              ? 'bg-white font-bold text-indigo-700 shadow-sm'
+              ? 'bg-white font-bold text-brand shadow-sm'
               : 'font-semibold text-slate-500 hover:text-slate-700',
           )}
         >
@@ -378,7 +378,7 @@ export function EntryForm() {
 
       {tab === 'open' ? (
         <div className="mt-4 flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white">
             <DoorOpen size={20} />
           </span>
           <div>
@@ -394,7 +394,7 @@ export function EntryForm() {
         </div>
       ) : (
         <div className="mt-4 flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white">
             <KeyRound size={20} />
           </span>
           <div>
@@ -460,7 +460,7 @@ export function EntryForm() {
                 setTab('join');
                 setError(null);
               }}
-              className="font-extrabold text-indigo-600 underline"
+              className="font-extrabold text-brand underline"
             >
               Kodla gir
             </button>{' '}
@@ -488,7 +488,7 @@ export function EntryForm() {
         </button>
       </form>
 
-      <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
+      <p className="mt-4 text-center text-[11px] leading-relaxed text-muted">
         E-posta istenmez. Bu cihazda otomatik açık tutulur; dilediğin an
         çıkış yapabilirsin (çıkışta kurtarma kodunla geri girersin).
       </p>

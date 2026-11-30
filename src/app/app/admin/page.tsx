@@ -103,7 +103,7 @@ function AdminInner() {
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <div>
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
           <ShieldHalf size={13} /> Yönetici paneli
         </p>
         <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -129,7 +129,7 @@ function AdminInner() {
             className={cn(
               'flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition sm:text-sm',
               tab === t.key
-                ? 'bg-indigo-600 text-white shadow-sm'
+                ? 'bg-brand text-white shadow-sm'
                 : 'text-slate-500 hover:bg-slate-50',
             )}
           >
@@ -140,7 +140,7 @@ function AdminInner() {
                   'rounded-full px-1.5 py-0.5 text-[10px]',
                   tab === t.key
                     ? 'bg-white/25 text-white'
-                    : 'bg-indigo-100 text-indigo-700',
+                    : 'bg-brand-soft text-brand',
                 )}
               >
                 {pendingInvites.length}
@@ -169,7 +169,7 @@ function AdminInner() {
                   <p className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-slate-800">
                     {p.full_name}
                     {isMe ? (
-                      <span className="text-[10px] font-bold text-indigo-500">SİZ</span>
+                      <span className="text-[10px] font-bold text-brand">SİZ</span>
                     ) : null}
                     {p.is_demo ? (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
@@ -177,7 +177,7 @@ function AdminInner() {
                       </span>
                     ) : null}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-muted">
                     {p.title} ·{' '}
                     {isOnline ? (
                       <span className="font-semibold text-emerald-600">çevrimiçi</span>
@@ -282,12 +282,12 @@ function AdminInner() {
                         </span>
                       ) : null}
                       {r.is_admin ? (
-                        <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-600">
+                        <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
                           Yönetici
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-xs text-slate-400">{count} üye</p>
+                    <p className="text-xs text-muted">{count} üye</p>
                   </div>
                   {!r.is_system ? (
                     <button
@@ -353,15 +353,15 @@ function AdminInner() {
               </button>
             </div>
             {lastCode ? (
-              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50 p-3.5">
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand/15 bg-brand-soft p-3.5">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-500">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-brand">
                     Son oluşturulan kod
                   </p>
-                  <p className="font-mono text-lg font-extrabold tracking-[0.18em] text-indigo-700">
+                  <p className="font-mono text-lg font-extrabold tracking-[0.18em] text-brand">
                     {lastCode}
                   </p>
-                  <p className="truncate text-[11px] text-indigo-400">
+                  <p className="truncate text-[11px] text-white/60">
                     {inviteLink(lastCode)}
                   </p>
                 </div>
@@ -375,7 +375,7 @@ function AdminInner() {
                   <Copy size={14} /> Kopyala
                 </button>
                 <button
-                  className="rounded-lg p-2 text-indigo-400 hover:text-indigo-700"
+                  className="rounded-lg p-2 text-white/60 hover:text-brand"
                   onClick={() => setLastCode(null)}
                   aria-label="Kapat"
                 >
@@ -395,14 +395,14 @@ function AdminInner() {
               <div className={cn(cardCls, 'divide-y divide-slate-100 overflow-hidden')}>
                 {pendingInvites.map((i) => (
                   <div key={i.id} className="flex flex-wrap items-center gap-3 p-4">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 font-mono text-sm font-extrabold text-indigo-600">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft font-mono text-sm font-extrabold text-brand">
                       <KeyRound size={16} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-mono text-sm font-extrabold tracking-widest text-slate-800">
                         {i.code}
                       </p>
-                      <p className="truncate text-xs text-slate-400">
+                      <p className="truncate text-xs text-muted">
                         {roleById[i.role_id]?.name ?? '—'}
                         {i.note ? ` · ${i.note}` : ''} · {formatDay(i.created_at)}
                       </p>
@@ -446,7 +446,7 @@ function AdminInner() {
                         <p className="truncate text-sm font-bold text-slate-700">
                           {user?.full_name ?? 'Bir üye'} katıldı
                         </p>
-                        <p className="truncate text-xs text-slate-400">
+                        <p className="truncate text-xs text-muted">
                           <span className="font-mono">{i.code}</span> ·{' '}
                           {roleById[i.role_id]?.name ?? '—'} ·{' '}
                           {i.used_at ? formatDay(i.used_at) : ''}

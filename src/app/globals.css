@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/*
+ * Marka paleti — tek yerden yönetilir.
+ * Indigo/mor karışımı yerine sakin bir "ink" (lacivert-gri) marka rengi.
+ * Sınıflar: bg-brand, text-brand, bg-brand-soft, bg-ink, text-muted
+ */
+@theme {
+  --color-brand: #334155; /* slate-700 — yumuşak lacivert-gri */
+  --color-brand-soft: #f1f5f9; /* slate-100 */
+  --color-ink: #0f172a; /* slate-900 */
+  --color-muted: #64748b; /* slate-500 — AA kontrast */
+}
+
 :root {
   color-scheme: light;
 }

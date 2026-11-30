@@ -187,7 +187,7 @@ function MemberPageInner() {
     <div className="mx-auto max-w-4xl space-y-5">
       {/* profile header */}
       <section className={cn(cardCls, 'overflow-hidden')}>
-        <div className="h-16 bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600" />
+        <div className="h-16 bg-gradient-to-r from-brand via-brand/90 to-brand" />
         <div className="-mt-8 px-5 pb-5">
           <div className="flex flex-wrap items-end gap-4">
             <span className="ring-4 ring-white rounded-full">
@@ -208,7 +208,7 @@ function MemberPageInner() {
               <p className="mt-0.5 text-sm text-slate-500">
                 {member.title}
                 {' · '}
-                <span className={cn(isOnline ? 'text-emerald-600 font-semibold' : 'text-slate-400')}>
+                <span className={cn(isOnline ? 'text-emerald-600 font-semibold' : 'text-muted')}>
                   {isOnline
                     ? 'çevrimiçi'
                     : `son görülme ${formatDay(member.last_seen)}`}
@@ -226,7 +226,7 @@ function MemberPageInner() {
                 label: 'Belge',
                 value: memberDocs.length,
                 icon: lockedCount ? Lock : FileText,
-                tint: lockedCount ? 'bg-rose-50 text-rose-600' : 'bg-indigo-50 text-indigo-600',
+                tint: lockedCount ? 'bg-rose-50 text-rose-600' : 'bg-brand-soft text-brand',
               },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
@@ -234,7 +234,7 @@ function MemberPageInner() {
                   <s.icon size={13} />
                 </span>
                 <p className="mt-1 text-lg font-extrabold">{s.value}</p>
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
                   {s.label}
                 </p>
               </div>
@@ -253,7 +253,7 @@ function MemberPageInner() {
               className={cn(
                 'flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm',
                 tab === t.key
-                  ? 'bg-indigo-600 text-white shadow-sm'
+                  ? 'bg-brand text-white shadow-sm'
                   : 'text-slate-500 hover:bg-slate-50',
               )}
             >
@@ -268,7 +268,7 @@ function MemberPageInner() {
         <section className="space-y-4">
           {isSelf ? (
             <div className={cn(cardCls, 'p-4')}>
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-400">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-muted">
                 <MessageSquarePlus size={13} /> Bugün ne yaptın?
               </p>
               <div className="flex gap-2">
@@ -299,10 +299,10 @@ function MemberPageInner() {
             <div className={cn(cardCls, 'divide-y divide-slate-100 p-1')}>
               {todayActivities.map((a) => (
                 <div key={a.id} className="flex items-start gap-3 px-4 py-3.5">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-indigo-500" />
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand/90" />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm leading-relaxed text-slate-700">{a.text}</p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-slate-400">
+                      <p className="mt-0.5 text-[11px] font-semibold text-muted">
                         {formatTime(a.created_at)}
                       </p>
                     </div>
@@ -330,7 +330,7 @@ function MemberPageInner() {
                         <p
                           className={cn(
                             'text-sm font-bold',
-                            t.status === 'done' && 'text-slate-400 line-through',
+                            t.status === 'done' && 'text-muted line-through',
                           )}
                         >
                           {t.title}
@@ -414,7 +414,7 @@ function MemberPageInner() {
                       'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition',
                       t.done
                         ? 'border-emerald-500 bg-emerald-500 text-white'
-                        : 'border-slate-300 bg-white hover:border-indigo-400',
+                        : 'border-slate-300 bg-white hover:border-brand/40',
                       !isSelf && 'cursor-default',
                     )}
                     aria-label={t.done ? 'Tamamlanmadı yap' : 'Tamamlandı yap'}
@@ -428,13 +428,13 @@ function MemberPageInner() {
                   <span
                     className={cn(
                       'min-w-0 flex-1 text-sm',
-                      t.done ? 'text-slate-400 line-through' : 'text-slate-700',
+                      t.done ? 'text-muted line-through' : 'text-slate-700',
                     )}
                   >
                     {t.title}
                   </span>
                   {t.due_date && !t.done ? (
-                    <span className="shrink-0 text-[11px] font-semibold text-slate-400">
+                    <span className="shrink-0 text-[11px] font-semibold text-muted">
                       {formatDay(t.due_date)}
                     </span>
                   ) : null}
@@ -480,13 +480,13 @@ function MemberPageInner() {
                     )}
                   >
                     <div className="w-16 shrink-0 border-r border-slate-100 pr-3 text-center">
-                      <p className="text-xs font-bold uppercase text-slate-400">
+                      <p className="text-xs font-bold uppercase text-muted">
                         {new Date(e.start_at).toLocaleDateString('tr-TR', { weekday: 'short' })}
                       </p>
-                      <p className="text-lg font-extrabold text-indigo-600">
+                      <p className="text-lg font-extrabold text-brand">
                         {new Date(e.start_at).getDate()}
                       </p>
-                      <p className="text-[10px] font-semibold text-slate-400">
+                      <p className="text-[10px] font-semibold text-muted">
                         {new Date(e.start_at).toLocaleDateString('tr-TR', { month: 'short' })}
                       </p>
                     </div>
@@ -494,7 +494,7 @@ function MemberPageInner() {
                       <p className="truncate text-sm font-bold text-slate-800">{e.title}</p>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
                         <span className="flex items-center gap-1">
-                          <CircleDot size={11} className="text-indigo-400" />
+                          <CircleDot size={11} className="text-brand/60" />
                           {formatTime(e.start_at)}
                           {e.end_at ? ` – ${formatTime(e.end_at)}` : ''}
                         </span>
@@ -542,7 +542,7 @@ function MemberPageInner() {
                     onClick={() => setViewDoc(d)}
                     className={cn(
                       cardCls,
-                      'flex items-center gap-3 p-4 text-left transition hover:border-indigo-300 hover:shadow-md',
+                      'flex items-center gap-3 p-4 text-left transition hover:border-brand/40 hover:shadow-md',
                       !allowed && 'border-rose-100 bg-rose-50/40',
                     )}
                   >
@@ -553,7 +553,7 @@ function MemberPageInner() {
                           ? 'bg-rose-100 text-rose-500'
                           : d.kind === 'note'
                             ? 'bg-amber-50 text-amber-600'
-                            : 'bg-indigo-50 text-indigo-600',
+                            : 'bg-brand-soft text-brand',
                       )}
                     >
                       {allowed ? <FileText size={18} /> : <FileLock2 size={18} />}
@@ -562,7 +562,7 @@ function MemberPageInner() {
                       <span className="block truncate text-sm font-bold text-slate-800">
                         {d.name}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full"
                           style={{
