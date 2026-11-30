@@ -53,12 +53,12 @@ const steps = [
   {
     n: '1',
     title: 'Odayı aç',
-    text: 'İlk yönetici sadece adını yazar. E-posta, şifre yok.',
+    text: 'İlk yönetici adını yazar; kurtarma kodu hemen önünde belirir, kaydeder.',
   },
   {
     n: '2',
-    title: 'Kodla girsinler',
-    text: 'Katılım kodu üretilir; ekip kodu ve adıyla içeri girer.',
+    title: 'Ekip katılsın',
+    text: 'Herkes adıyla katılır; kodla yönetici/rol atanır, kurtarma koduyla yönetici girer.',
   },
   {
     n: '3',
@@ -111,8 +111,9 @@ export default function LandingPage() {
             <span className="text-indigo-600"> çalışma alanı</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            E-posta yok, şifre yok. Yönetici odayı açar, ekip katılım koduyla
-            girer; projeler ve dosyalar tek yerde, kimin yüklediği belli.
+            E-posta yok, şifre yok. Yönetici odayı açar ve kurtarma kodunu
+            kaydeder; ekip adıyla katılır. Projeler ve dosyalar tek yerde, kimin
+            yüklediği belli.
           </p>
 
           <div className="mx-auto mt-9 max-w-md text-left">
@@ -131,7 +132,7 @@ export default function LandingPage() {
 
           <ul className="mx-auto mt-7 flex max-w-lg flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-bold text-slate-500">
             <li className="flex items-center gap-1.5">
-              <Check size={14} className="text-emerald-500" /> Sadece kodla
+              <Check size={14} className="text-emerald-500" /> Tek adla
               giriş
             </li>
             <li className="flex items-center gap-1.5">

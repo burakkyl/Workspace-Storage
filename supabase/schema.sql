@@ -149,7 +149,7 @@ begin
     return new;
   end if;
 
-  -- Aksi halde geçerli davet kodu gerekir
+  -- Geçerli davet kodu verildiyse → kodun rolü (yönetici, çalışan, …)
   if coalesce(new.raw_user_meta_data->>'invite_code','') <> '' then
     select id into v_inv from public.invitations
      where code = upper(new.raw_user_meta_data->>'invite_code')
@@ -166,8 +166,18 @@ begin
       select new.id, 'Ekibe katıldı' from public.profiles where id = new.id;
       return new;
     end if;
+    -- kod var ama geçersiz → katılım yok
+    return new;
   end if;
 
+  -- Kodsuz katılım (Odayı aç / Odaya katıl): varsayılan Çalışan rolü
+  select id into v_role from public.roles where name = 'Çalışan' and is_system limit 1;
+  if v_role is null then
+    select id into v_role from public.roles where not is_admin limit 1;
+  end if;
+  insert into public.profiles (id, full_name, title, role_id)
+  values (new.id, v_name, 'Çalışan', v_role);
+  insert into public.activities (member_id, text) values (new.id, 'Odaya katıldı');
   return new;
 end;
 $$;
